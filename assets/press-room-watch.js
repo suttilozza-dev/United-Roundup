@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', function () {
     listEl.innerHTML = toShow.map(function (row, i) {
       var resultAttr = row.result && row.result !== 'not_applicable' ? row.result : 'not_applicable';
       var main = row.response
-        ? '<div><span>CARRICK&rsquo;S PUBLISHED RESPONSE</span><blockquote><p>' + escapeHtml(row.response) + '</p>' +
+        ? '<div><span>' + escapeHtml((row.manager || 'The manager').toUpperCase()) + '&rsquo;S PUBLISHED RESPONSE</span><blockquote><p>' + escapeHtml(row.response) + '</p>' +
           '<footer><span>' + (row.wording_status === 'article-verbatim' ? 'Official wording' : 'Transcript-derived') + '</span>' +
           '<a href="' + escapeHtml(row.source_url) + '" target="_blank" rel="noreferrer">Open source ' + arrowSvg + '</a></footer></blockquote></div>'
         : '<div class="prw-no-answer">' + fileWarnSvg + '<p>No answer could be linked safely to this exact question. The question remains in the topic totals, but no response has been inferred.</p>' +

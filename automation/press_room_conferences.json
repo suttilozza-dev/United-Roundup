@@ -474,5 +474,19 @@
     "context": "post_match",
     "result": "draw",
     "manager": "Pochettino"
+  },
+  {
+    "fixture": "Brentford",
+    "date": "2026-11-27",
+    "context": "pre_match",
+    "result": "not_applicable",
+    "manager": "Pochettino"
+  },
+  {
+    "fixture": "Brentford",
+    "date": "2026-11-28",
+    "context": "post_match",
+    "result": "loss",
+    "manager": "Pochettino"
   }
 ]
