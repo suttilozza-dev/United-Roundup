@@ -1416,3 +1416,9 @@ nav.ur-toc a{display:inline;text-transform:none;letter-spacing:normal;font:700 .
    no cropping. */
 .brand-banner--v5{padding:0;background:#0a0a0a}
 .brand-banner--v5 picture,.brand-banner--v5 img{display:block;width:100%;height:auto}
+
+/* Brand assets 30 Nov 2026 (roundel, ball outline, horizontal lockup). Used by new articles only; older pages are not retrofitted. */
+.ur-masthead{display:block;width:min(300px,72%);margin:0 0 26px}
+.ur-masthead img{display:block;width:100%;height:auto}
+.article-byline>img.ur-byline-roundel{flex:none;width:48px;height:48px;border-radius:50%}
+.article-hero .ur-standfirst{font-style:italic}
