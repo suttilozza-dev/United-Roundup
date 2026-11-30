@@ -1,143 +1,327 @@
 #!/usr/bin/env python3
 """
-Converts classified_items.json into assets/latest-data.js, the file
-the homepage (index.html) actually reads in the browser.
+Builds the homepage data feed from Laurie's Inoreader Pro output feeds
+(JSON Feed format) and writes:
 
-Keeps the newest N items only, so the data file doesn't grow forever --
-but always keeps a handful of the newest videos and academy stories on
-top of that, because the homepage's "United on Screen" and "The Next
-Generation" sections are built from them and would otherwise go empty
-on a busy news day when articles crowd them out of the newest N.
+  assets/latest-data.js          LATEST_ITEMS / LATEST_UPDATED, read by index.html
+                                 (wire items + the newest videos)
+  automation/research-data.json  newest 100 items from the "United Roundup"
+                                 tag (all feeds), for the research tasks
+
+Inoreader refreshes these feeds every 30 minutes and sends no CORS header, so
+they are fetched here (server-side, in the GitHub Action) and republished on
+GitHub Pages. Nothing here touches Netlify.
+
+If a feed cannot be fetched, the previous published items of that kind are
+kept (and LATEST_UPDATED is left alone if nothing could be refreshed), so the
+page's "last checked" time stays honest.
 """
-import hashlib
+import html
 import json
-from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 HERE = Path(__file__).parent
 SITE_DATA_PATH = HERE.parent / "assets" / "latest-data.js"
-MAX_ITEMS = 60
-MAX_VIDEOS_IN_FEED = 12  # stops YouTube uploads swamping the written news in the wire
-RESERVED_VIDEOS = 8    # newest videos always kept for "United on Screen"
-RESERVED_ACADEMY = 6   # newest academy stories always kept for "The Next Generation"
-CARRY_OVER_DAYS = 14   # if today's run finds none, reuse the previous file's (if this recent)
+RESEARCH_PATH = HERE / "research-data.json"
+
+BASE = "https://www.inoreader.com/stream/user/1004339620/tag/"
+WIRE_URL = BASE + "UR%20Wire/view/json?n=200"
+VIDEO_URL = BASE + "UR%20Video/view/json?n=60"
+RESEARCH_URL = BASE + "United%20Roundup/view/json?n=100"
+
+MAX_WIRE = 100         # wire items kept in latest-data.js (n=200 fetched: Google News items are many and recent)
+MAX_VIDEOS = 9         # videos kept for "Latest video & podcast coverage"
+MAX_PER_CHANNEL = 2    # so one busy channel cannot fill the whole video row
+RESEARCH_COUNT = 100
+
+# Direct-feed hosts -> outlet names as written on the Sources page.
+# None means "drop" (RedCafe is no longer a wire source).
+HOST_SOURCES = {
+    "skysports.com": "Sky Sports",
+    "bbc.co.uk": "BBC Sport",
+    "bbc.com": "BBC Sport",
+    "theguardian.com": "The Guardian",
+    "manchestereveningnews.co.uk": "Manchester Evening News",
+    "independent.co.uk": "The Independent",
+    "dailymail.co.uk": "Daily Mail",
+    "manutd.com": "Manchester United",
+    "strettynews.com": "Stretty News",
+    "republikofmancunia.com": "Republik of Mancunia",
+    "unitedinfocus.com": "United In Focus",
+    "stretfordpaddock.com": "Stretford Paddock",
+    "talksport.com": "talkSPORT",
+    "theathletic.com": "The Athletic",
+    "nytimes.com": "The Athletic",
+    "telegraph.co.uk": "The Telegraph",
+    "thetimes.co.uk": "The Times",
+    "thetimes.com": "The Times",
+    "reuters.com": "Reuters",
+    "espn.com": "ESPN",
+    "espn.co.uk": "ESPN",
+    "themill.com": "The Mill",
+    "redcafe.net": None,
+}
+
+# Outlet text at the end of a Google News title (" - The Sun") -> outlet name.
+# Longest suffixes first so "The Athletic - The New York Times" wins.
+GOOGLE_SUFFIXES = {
+    "the athletic - the new york times": "The Athletic",
+    "the athletic": "The Athletic",
+    "the new york times": "The New York Times",
+    "the times": "The Times",
+    "the sunday times": "The Times",
+    "the telegraph": "The Telegraph",
+    "the sun": "The Sun",
+    "espn": "ESPN",
+    "reuters": "Reuters",
+    "talksport": "talkSPORT",
+    "the mill": "The Mill",
+    "the mill football": "The Mill",
+}
+
+# Broad outlets cover every club, so their items must mention United.
+# Club and United-only outlets skip this check.
+UNITED_ONLY = {
+    "Manchester United", "Stretty News", "Republik of Mancunia",
+    "United In Focus", "Stretford Paddock", "The Mill",
+}
+UNITED_KEYWORDS = re.compile(
+    r"manchester united|man utd|man united|old trafford|carrington|red devils|pochettino",
+    re.IGNORECASE,
+)
+
+# Same keyword rules as classify.py's classify_dry_run(), in the same order.
+CATEGORY_RULES = [
+    ("transfers", ["transfer", "signing", "loan", "£", "fee", "bid", "deal"]),
+    ("team", ["injury", "injured", "fitness", "out for", "return to training", "sidelined"]),
+    ("academy", ["academy", "u21", "u18", "youth", "women's"]),
+    ("interviews", ["press conference", "interview", "carrick said", "asked about"]),
+    ("club", ["statement", "ownership", "club has", "announced"]),
+]
 
 
-def guess_iso_date(raw: str) -> str:
-    """Best-effort conversion of whatever date format a feed gave us.
-    Tries ISO format first (YouTube-style), then RFC822 (RSS-style, which
-    handles named timezones like GMT/BST correctly -- unlike strptime's
-    %z, which only understands numeric offsets like +0000)."""
-    if not raw:
-        return datetime.now(timezone.utc).isoformat()
+def fetch_json(url: str, tries: int = 3) -> dict | None:
+    req = urllib.request.Request(url, headers={"User-Agent": "UnitedRoundupBot/1.0 (+https://unitedroundup.com)"})
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            print(f"fetch failed ({attempt + 1}/{tries}): {url} -> {exc}", file=sys.stderr)
+            time.sleep(3 * (attempt + 1))
+    return None
+
+
+def strip_html(text: str) -> str:
+    return html.unescape(re.sub(r"<[^>]+>", " ", text or "")).strip()
+
+
+def iso(raw: str) -> str:
     try:
         return datetime.fromisoformat(raw).astimezone(timezone.utc).isoformat()
     except (ValueError, TypeError):
-        pass
-    try:
-        dt = parsedate_to_datetime(raw)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc).isoformat()
-    except (ValueError, TypeError):
-        pass
-    return datetime.now(timezone.utc).isoformat()
+        return datetime.now(timezone.utc).isoformat()
 
 
-def load_previous_items() -> list[dict]:
-    """Items from the current assets/latest-data.js, so a run where YouTube
-    (say) is briefly unreachable doesn't blank the homepage video section."""
+def host_of(url: str) -> str:
+    host = urlparse(url).netloc.lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def source_for_host(host: str) -> str | None:
+    """Outlet name for a host, or None to drop. Unknown hosts keep the bare host."""
+    for known, name in HOST_SOURCES.items():
+        if host == known or host.endswith("." + known):
+            return name
+    return host or "Unknown"
+
+
+def split_google_title(title: str) -> tuple[str, str | None]:
+    """'Headline - The Sun' -> ('Headline', 'The Sun')."""
+    lowered = title.lower()
+    for suffix in sorted(GOOGLE_SUFFIXES, key=len, reverse=True):
+        if lowered.endswith(" - " + suffix):
+            return title[: -(len(suffix) + 3)].rstrip(), GOOGLE_SUFFIXES[suffix]
+    head, sep, tail = title.rpartition(" - ")
+    if sep and 0 < len(tail) <= 40:
+        return head.rstrip(), tail.strip()
+    return title, None
+
+
+def parse_item(entry: dict) -> dict | None:
+    """Normalise one JSON Feed entry to {title, source, published, url, image}."""
+    url = entry.get("url") or ""
+    title = html.unescape((entry.get("title") or "").strip())
+    if not url.startswith("https://") or not title:
+        return None
+    host = host_of(url)
+    if host == "news.google.com":
+        title, source = split_google_title(title)
+        source = source or "Google News"
+    elif host in ("bsky.app", "bsky.social", "youtube.com", "youtu.be", "m.youtube.com"):
+        authors = entry.get("authors") or []
+        source = (authors[0].get("name") if authors else None) or host
+    else:
+        source = source_for_host(host)
+    if source is None:
+        return None
+    image = ""
+    for att in entry.get("attachments") or []:
+        u = html.unescape(att.get("url") or "")
+        if u.startswith("https://") and (att.get("mime_type", "").startswith("image/") or
+                                         "image" in (att.get("mime_type") or "")):
+            image = u
+            break
+    return {
+        "title": title,
+        "source": source,
+        "published": iso(entry.get("date_published", "")),
+        "url": url,
+        "image": image,
+        "text": strip_html(entry.get("content_html", ""))[:400],
+    }
+
+
+def categorise(item: dict) -> str:
+    text = (item["title"] + " " + item["text"]).lower()
+    for category, keywords in CATEGORY_RULES:
+        if any(k in text for k in keywords):
+            return category
+    return "club"
+
+
+def norm_title(title: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
+
+
+def build_wire(feed: dict) -> list[dict]:
+    seen_titles, out = set(), []
+    for entry in feed.get("items", []):
+        item = parse_item(entry)
+        if not item:
+            continue
+        if item["source"] not in UNITED_ONLY and not UNITED_KEYWORDS.search(item["title"] + " " + item["text"]):
+            continue
+        key = (item["source"], norm_title(item["title"]))
+        if key in seen_titles:
+            continue
+        seen_titles.add(key)
+        out.append(item)
+    out.sort(key=lambda x: x["published"], reverse=True)
+    return out[:MAX_WIRE]
+
+
+def youtube_id(url: str) -> str:
+    m = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{11})", url)
+    return m.group(1) if m else ""
+
+
+def build_videos(feed: dict) -> list[dict]:
+    entries = sorted(feed.get("items", []), key=lambda e: iso(e.get("date_published", "")), reverse=True)
+    out, per_channel = [], {}
+    for entry in entries:
+        url = entry.get("url") or ""
+        vid = youtube_id(url)
+        title = html.unescape((entry.get("title") or "").strip())
+        authors = entry.get("authors") or []
+        channel = (authors[0].get("name") if authors else "") or "YouTube"
+        if channel.lower().startswith("manchester united"):
+            channel = "Manchester United"
+        if not vid or not title:
+            continue
+        if per_channel.get(channel, 0) >= MAX_PER_CHANNEL:
+            continue
+        per_channel[channel] = per_channel.get(channel, 0) + 1
+        out.append({
+            "title": title,
+            "source": channel,
+            "published": iso(entry.get("date_published", "")),
+            "url": url,
+            "image": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+            "type": "video",
+            "category": "videos",
+        })
+        if len(out) >= MAX_VIDEOS:
+            break
+    return out
+
+
+def build_research(feed: dict) -> list[dict]:
+    items = [parse_item(e) for e in feed.get("items", [])]
+    items = [i for i in items if i]
+    items.sort(key=lambda x: x["published"], reverse=True)
+    return [{"title": i["title"], "source": i["source"], "published": i["published"], "url": i["url"]}
+            for i in items[:RESEARCH_COUNT]]
+
+
+def load_previous() -> tuple[list[dict], str]:
     try:
         text = SITE_DATA_PATH.read_text(encoding="utf-8")
         start = text.index("const LATEST_ITEMS = ") + len("const LATEST_ITEMS = ")
         end = text.index(";\nconst LATEST_UPDATED")
-        return json.loads(text[start:end])
+        updated = re.search(r'const LATEST_UPDATED = "([^"]+)"', text)
+        return json.loads(text[start:end]), (updated.group(1) if updated else "")
     except (OSError, ValueError):
-        return []
+        return [], ""
 
 
 def main():
-    classified_path = HERE / "classified_items.json"
-    checkpoint_path = HERE / "classify_checkpoint2.json"
-    if classified_path.exists():
-        items = json.loads(classified_path.read_text())
-    elif checkpoint_path.exists():
-        # classify.py ran out of time and only saved a checkpoint. Use what
-        # it did get through rather than failing and leaving the site stale.
-        print("classified_items.json missing -- using partial classify checkpoint.")
-        items = json.loads(checkpoint_path.read_text())["classified"]
-    else:
-        items = []
+    previous, previous_updated = load_previous()
+    wire_feed = fetch_json(WIRE_URL)
+    video_feed = fetch_json(VIDEO_URL)
+    research_feed = fetch_json(RESEARCH_URL)
 
-    # Videos are always shown in their own homepage section, whatever
-    # category the classifier gave them. If classification didn't reach
-    # some videos (e.g. it ran out of time), pull them straight from the
-    # raw feed so the section still shows the latest ones.
-    raw_path = HERE / "raw_items.json"
-    if raw_path.exists():
-        seen_urls = {item["url"] for item in items}
-        for raw in json.loads(raw_path.read_text()):
-            if raw.get("type") == "video" and raw.get("url") not in seen_urls:
-                items.append({**raw, "category": "videos"})
-                seen_urls.add(raw.get("url"))
+    if wire_feed is None and video_feed is None:
+        print("Neither the wire nor the video feed could be fetched; leaving the published data as it is.",
+              file=sys.stderr)
+        sys.exit(1)
+
+    wire = build_wire(wire_feed) if wire_feed is not None else \
+        [p for p in previous if p.get("type") != "video"]
+    videos = build_videos(video_feed) if video_feed is not None else \
+        [p for p in previous if p.get("type") == "video"]
 
     out_items = []
-    for i, item in enumerate(items):
-        # Python's built-in hash() is randomized per-process (PYTHONHASHSEED),
-        # so it would give the same URL a different id on every run. Use a
-        # stable hash instead so an item's id doesn't change day to day.
-        url_digest = hashlib.md5(item["url"].encode("utf-8")).hexdigest()[:8]
-        out_items.append({
-            "id": f"item-{i}-{url_digest}",
-            "title": item["title"],
-            "source": item["source"],
-            "category": item["category"],
-            "published": guess_iso_date(item.get("published_raw", "")),
-            "url": item["url"],
-            "type": item.get("type", "article"),
-            "image": item.get("image", ""),
-        })
-
+    for it in wire:
+        if "text" in it:
+            it = {**it, "type": "article", "category": categorise(it)}
+            it.pop("text")
+        out_items.append(it)
+    out_items += videos
+    # Stable ids (position-free) so an item keeps its id between runs.
+    import hashlib
+    for it in out_items:
+        it["id"] = "item-" + hashlib.md5(it["url"].encode("utf-8")).hexdigest()[:8]
+    out_items = [{k: it.get(k, "") for k in ("id", "title", "source", "category", "published", "url", "type", "image")}
+                 for it in out_items]
     out_items.sort(key=lambda x: x["published"], reverse=True)
 
-    # Carry over the previous run's videos/academy stories if this run found
-    # none (a source outage), as long as they're still reasonably recent.
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=CARRY_OVER_DAYS)).isoformat()
-    previous = [p for p in load_previous_items() if p.get("published", "") >= cutoff]
-    for is_wanted in (lambda x: x.get("type") == "video", lambda x: x.get("category") == "academy"):
-        if not any(is_wanted(x) for x in out_items):
-            out_items.extend(p for p in previous if is_wanted(p))
-    out_items.sort(key=lambda x: x["published"], reverse=True)
-
-    newest, video_count = [], 0
-    for x in out_items:
-        if len(newest) >= MAX_ITEMS:
-            break
-        if x.get("type") == "video":
-            if video_count >= MAX_VIDEOS_IN_FEED:
-                continue
-            video_count += 1
-        newest.append(x)
-    kept_ids = {x["id"] for x in newest}
-    videos = [x for x in out_items if x.get("type") == "video"][:RESERVED_VIDEOS]
-    academy = [x for x in out_items if x.get("category") == "academy"][:RESERVED_ACADEMY]
-    extras = [x for x in videos + academy if x["id"] not in kept_ids]
-    for x in extras:
-        kept_ids.add(x["id"])
-    out_items = sorted(newest + list({x["id"]: x for x in extras}.values()),
-                       key=lambda x: x["published"], reverse=True)
-
+    if wire_feed is None or video_feed is None:
+        print("Warning: one feed failed; its previous items were kept.", file=sys.stderr)
     updated_iso = datetime.now(timezone.utc).isoformat()
     js_content = (
-        "// Auto-generated by automation/update_site_data.py -- do not edit by hand.\n"
+        "// Auto-generated by automation/update_site_data.py from Inoreader -- do not edit by hand.\n"
         f"// Last updated: {updated_iso}\n"
         "const LATEST_ITEMS = " + json.dumps(out_items, indent=2, ensure_ascii=False) + ";\n"
         f"const LATEST_UPDATED = \"{updated_iso}\";\n"
     )
-
     SITE_DATA_PATH.write_text(js_content, encoding="utf-8")
-    print(f"Wrote {len(out_items)} items -> {SITE_DATA_PATH}")
+    print(f"Wrote {len(wire)} wire + {len(videos)} video items -> {SITE_DATA_PATH}")
+
+    if research_feed is not None:
+        research = build_research(research_feed)
+        RESEARCH_PATH.write_text(json.dumps({"generated": updated_iso, "items": research},
+                                            indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"Wrote {len(research)} research items -> {RESEARCH_PATH}")
+    else:
+        print("Research feed unavailable; research-data.json not written.", file=sys.stderr)
 
 
 if __name__ == "__main__":

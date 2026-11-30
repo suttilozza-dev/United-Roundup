@@ -7,3 +7,4 @@ automation/press_room_pending/
 deploy-*.zip
 .netlify/
 Claude outputs/
+automation/research-data.json

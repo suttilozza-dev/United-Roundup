@@ -1,9 +1,11 @@
 document.addEventListener('DOMContentLoaded', function () {
   if (typeof LATEST_ITEMS === 'undefined') return;
 
-  var items = LATEST_ITEMS.slice().sort(function (a, b) {
+  var allItems = LATEST_ITEMS.slice().sort(function (a, b) {
     return new Date(b.published) - new Date(a.published);
   });
+  // The wire is the written headlines; videos have their own section below.
+  var items = allItems.filter(function (i) { return i.type !== 'video'; });
 
   var categoryLabels = {
     transfers: 'Transfers', team: 'Team & injuries', academy: 'Youth & academy',
@@ -43,7 +45,7 @@ document.addEventListener('DOMContentLoaded', function () {
     'the guardian', 'manchester evening news', 'espn', 'reuters', 'daily mail',
     'the times', 'pa media', 'associated press', 'ap', 'yahoo sports',
     'evening standard', 'tnt sports', 'teamtalk', 'footballtransfers',
-    'the independent', 'mirror', 'the sun', 'metro', 'talksport', 'wsls'
+    'the independent', 'the new york times', 'the mill', 'mirror', 'the sun', 'metro', 'talksport', 'wsls'
   ];
   var CLUB_SOURCES = ['manchester united', 'manchester united academy'];
   var CLUB_ANNOUNCEMENT_WORDS = [
@@ -285,9 +287,9 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   var videoGrid = document.querySelector('#videos .video-grid');
-  // One row of three, newest first, one per channel, each marked as the
+  // Up to nine, newest first, at most two per channel, each marked as the
   // club's own or a fan channel so commentary isn't mistaken for reporting.
-  var videos = pickLatest(items.filter(function (i) { return i.type === 'video' && i.url; }), 3, 1);
+  var videos = pickLatest(allItems.filter(function (i) { return i.type === 'video' && i.url; }), 9, 2);
   if (videoGrid && videos.length >= 3) {
     videoGrid.innerHTML = videos.map(function (v, idx) {
       var official = isClub(v.source);
@@ -302,6 +304,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (checkedEl) {
     var updated = (typeof LATEST_UPDATED !== 'undefined') ? LATEST_UPDATED : (items[0] && items[0].published);
-    checkedEl.textContent = updated ? ('checked ' + timeAgo(updated)) : 'checked recently';
+    var d = updated ? new Date(updated) : null;
+    var hhmm = d && !isNaN(d) ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+    checkedEl.textContent = 'Updated every 30 minutes' + (hhmm ? ' · last checked ' + hhmm : '');
   }
 });

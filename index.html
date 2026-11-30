@@ -47,7 +47,7 @@
 <body class="home">
   <main id="top">
     <div data-include="nav"></div>
-    <section class="ticker"><span><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg> UPDATED HOURLY</span>
+    <section class="ticker"><span><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-clock" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg> UPDATED EVERY 30 MINUTES</span>
       <div>Manchester United coverage · articles · interviews · transfers · injuries · videos</div><time id="ticker-date">Monday 7 September</time>
     </section>
     <section class="brand-banner brand-banner--v5" aria-label="United Roundup"><picture><source media="(max-width: 900px)" srcset="assets/img/united-roundup-banner-2026-12.webp" width="1366" height="768"><img alt="United Roundup, Manchester United news. Every story. Every angle. United." src="assets/img/united-roundup-banner-2026-12-wide.webp" width="2688" height="1152"></picture></section>
@@ -114,10 +114,11 @@
         <div>
           <h2>Latest from around United</h2>
         </div>
-        <p class="updated"><span class="pulse"></span> Publisher feeds live &middot; <span id="wire-checked">checked 1m ago</span></p>
+        <p class="updated"><span class="pulse"></span> <span id="wire-checked">Updated every 30 minutes</span></p>
       </div>
+      <p class="wire-note">Headlines from other outlets, as published. Not verified by United Roundup.</p>
       <div class="wire-toolbar">
-        <div class="filters" role="group" aria-label="Filter the wire"><button type="button" class="active" aria-pressed="true" data-category="all">All stories</button><button type="button" aria-pressed="false" data-category="transfers">Transfers</button><button type="button" aria-pressed="false" data-category="team">Team &amp; injuries</button><button type="button" aria-pressed="false" data-category="academy">Youth &amp; academy</button><button type="button" aria-pressed="false" data-category="interviews">Interviews</button><button type="button" aria-pressed="false" data-category="club">Club</button><button type="button" aria-pressed="false" data-category="videos">Videos</button></div><span id="wire-count">60 reports</span>
+        <div class="filters" role="group" aria-label="Filter the wire"><button type="button" class="active" aria-pressed="true" data-category="all">All stories</button><button type="button" aria-pressed="false" data-category="transfers">Transfers</button><button type="button" aria-pressed="false" data-category="team">Team &amp; injuries</button><button type="button" aria-pressed="false" data-category="academy">Youth &amp; academy</button><button type="button" aria-pressed="false" data-category="interviews">Interviews</button><button type="button" aria-pressed="false" data-category="club">Club</button></div><span id="wire-count">60 reports</span>
       </div>
       <div class="news-layout">
         <div class="wire-main">
@@ -356,7 +357,7 @@
 <div data-include="footer"></div>
   </main>
   <script src="/assets/includes.js" defer></script>
-  <!-- The news feed is refreshed hourly and published to GitHub Pages (free), so it no
+  <!-- The news feed is refreshed every 30 minutes and published to GitHub Pages (free), so it no
        longer needs a Netlify deploy. If that ever fails to load, fall back to the copy
        stored with the site. -->
   <script src="https://suttilozza-dev.github.io/United-Roundup/latest-data.js"></script>

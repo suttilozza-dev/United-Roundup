@@ -62,7 +62,7 @@ GA4 and the Ads tag share one `gtag.js` request (loaded with the AW id once eith
 
 ### Homepage sections built from the data feed
 
-`assets/home-latest.js` fills the news wire and **"United on Screen"** (`#videos .video-grid`, the newest three videos, one per channel, marked OFFICIAL or FAN CHANNEL) from `LATEST_ITEMS`, using each item's `image` thumbnail. The hand-written video cards in `index.html` are only a fallback. The Weekly Roundup and Who's Saying What cards (`.feature-pair`) are hand-edited: update them in `index.html` when a new edition/analysis is published; they are the editor's pick at the top of the page (there is no automatic "Top story" card any more).
+`assets/home-latest.js` fills the news wire and **"Latest video & podcast coverage"** (`#videos .video-grid`, up to nine videos, at most two per channel, marked OFFICIAL or FAN CHANNEL) from `LATEST_ITEMS`, using each item's `image` thumbnail. The hand-written video cards in `index.html` are only a fallback. The Weekly Roundup and Who's Saying What cards (`.feature-pair`) are hand-edited: update them in `index.html` when a new edition/analysis is published; they are the editor's pick at the top of the page (there is no automatic "Top story" card any more).
 
 - **Wire labels.** Each wire item carries a label for who published it: **Confirmed** for the club (`CLUB_SOURCES`), **Reported** for a listed newsroom (`NATIONAL_REGIONAL_OUTLETS`), **Independent** for everything else (blogs, fanzines, forums, YouTube). Add an outlet to `NATIONAL_REGIONAL_OUTLETS` to have it labelled Reported. Attributed and Speculation are used claim by claim inside our own articles only. The wire's big lead slot only goes to a newsroom story or a real club announcement.
 - **Academy.** There is no separate academy section: the nav's `/#academy` link opens the wire with the Youth & academy filter on.
@@ -77,14 +77,15 @@ GA4 and the Ads tag share one `gtag.js` request (loaded with the AW id once eith
 
 ### The automation pipeline
 
-Runs in this order (see `.github/workflows/source-tracking.yml`, cron `7 * * * *` UTC — hourly — plus manual `workflow_dispatch`):
-0. Restores the last published `latest-data.js` and `classify_cache.json` from GitHub Pages.
-1. `validate_sources.py` — manual runs only; checks every source in `automation/sources.json` actually resolves; reports pass/fail per source, doesn't fail the build.
-2. `fetch_sources.py` — pulls current items from RSS feeds, YouTube channels, and Google News fallbacks (for paywalled sites) into `automation/raw_items.json`.
-3. `classify.py` — reuses saved categories from `automation/classify_cache.json` (keyed by URL) so only new stories hit the API, then sorts each new item into `transfers`/`team`/`academy`/`interviews`/`club`/`videos` via the Claude API (Haiku). Has a `--time-budget` (workflow passes `600`) and checkpoints progress to `automation/classify_checkpoint2.json` if it runs out of time mid-run — but the checkpoint only survives *within* a run; if you see stale-checkpoint issues, check that the item-count guard (discards a checkpoint that doesn't match the current `raw_items.json`) and the post-completion `unlink()` are both intact. Each item's API call is individually try/excepted — a single flaky call degrades to a low-confidence `"club"` classification rather than crashing the whole run.
-4. `update_site_data.py` — writes `assets/latest-data.js` (newest 60 items, at most 12 of them videos, plus the newest 8 videos and 6 academy items always kept for the homepage sections; any video the classifier didn't reach is taken straight from `raw_items.json`; if a run finds no videos/academy items it carries over the previous file's). Each item has an `image` URL (https only) extracted by `fetch_sources.py` from `media:thumbnail`/`media:content`/`enclosure`/first `<img>` in RSS, or the YouTube `hqdefault.jpg`. Item IDs are an MD5 digest of the URL (not Python's built-in `hash()`, which is randomized per-process and would give every item a new ID on every run).
+Since 1 Dec 2026 the wire and videos come from Laurie's Inoreader Pro output feeds (JSON Feed), not from the individual publisher feeds. `.github/workflows/source-tracking.yml` runs `7,37 * * * *` UTC (every 30 minutes, which matches Inoreader's own refresh; GitHub often delays scheduled runs, so real gaps can be longer), on manual dispatch, and on Press Room data pushes:
+1. Restores the last published `latest-data.js` from GitHub Pages (kept if Inoreader is unreachable).
+2. `update_site_data.py` fetches three feeds (`https://www.inoreader.com/stream/user/1004339620/tag/<tag>/view/json?n=N`; no CORS header, so server-side only; `robots.txt` blocks Claude's fetcher):
+   - `UR Wire` (n=200) -> up to 100 wire items in `assets/latest-data.js`. Google News items carry the outlet at the end of the title (" - The Sun"); it is stripped and used as `source`. Other items are named by host (`HOST_SOURCES`). Broad outlets must mention United (`UNITED_KEYWORDS`). Categories use the old dry-run keyword rules (no Claude API call). RedCafe is dropped. Google News links are kept as Google links.
+   - `UR Video` (n=60) -> newest 9 videos, at most 2 per channel, `type: "video"`, thumbnail `https://i.ytimg.com/vi/<id>/hqdefault.jpg`.
+   - `United Roundup` (n=100) -> `research-data.json` (title, source, published, url), published beside `latest-data.js` for the scheduled research tasks.
+3. Publishes everything to GitHub Pages. If one feed fails its previous items are kept; if both fail the script exits non-zero and nothing is replaced.
 
-`fetch_sources.py` and `validate_sources.py` share their feed-fetching/parsing logic via `automation/feed_utils.py` — don't reintroduce a second copy of that logic in either script.
+`classify.py`, `fetch_sources.py`, `validate_sources.py` and `sources.json` are no longer part of the workflow (kept for reference). `home-latest.js` shows non-video items in the wire and the video items in "Latest video & podcast coverage".
 
 ### Press Room Watch
 

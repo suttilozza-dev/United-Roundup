@@ -1423,3 +1423,5 @@ nav.ur-toc a{display:inline;text-transform:none;letter-spacing:normal;font:700 .
 .article-byline>img.ur-byline-roundel{flex:none;width:48px;height:48px;border-radius:50%}
 .article-hero .ur-standfirst{font-style:italic}
 .article-conclusion .ur-table th,.article-conclusion .ur-table td{color:#211613}
+
+.wire-note{margin:-6px 0 14px;font-size:.8125rem;opacity:.75}

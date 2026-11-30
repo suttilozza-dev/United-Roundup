@@ -4,7 +4,8 @@
 # Publishes the site's live data to GitHub Pages
 # (https://suttilozza-dev.github.io/United-Roundup/) instead of committing it
 # to `main`, so data updates never trigger a paid Netlify deploy:
-#   - every hour: fetch + classify the latest news -> latest-data.js
+#   - every 30 minutes: read the Inoreader output feeds (UR Wire, UR Video,
+#     United Roundup) -> latest-data.js and research-data.json
 #   - every run:  rebuild Press Room Watch from the data in `main`
 #                 -> press-room-data.js, press-room-sections.json,
 #                    press-room-summary.js
@@ -16,7 +17,7 @@ name: Update Latest news feed
 
 on:
   schedule:
-    - cron: "7 * * * *"   # every hour, at 7 minutes past
+    - cron: "7,37 * * * *"   # every 30 minutes, at 7 and 37 past (off the :00 rush)
   workflow_dispatch:         # lets you also trigger it manually from GitHub's UI
   push:
     branches: [main]
@@ -55,28 +56,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
-        run: pip install anthropic
-
-      # Start from the last published feed (used when a source is briefly
-      # down, and as-is on Press-Room-only runs) and the saved categories,
-      # so only NEW stories are sent to the Claude API.
-      - name: Restore last published feed and category cache
+      # Start from the last published feed (kept if Inoreader is briefly
+      # unreachable, and as-is on Press-Room-only runs).
+      - name: Restore last published feed
         run: |
           curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "$FEED_URL/latest-data.js?run=${{ github.run_id }}" -o /tmp/latest-data.js && mv /tmp/latest-data.js assets/latest-data.js || echo "::warning::Could not restore the published feed - using the copy in the repo."
-          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "$FEED_URL/classify_cache.json?run=${{ github.run_id }}" -o automation/classify_cache.json || echo "::warning::No category cache restored."
-
-      - name: Validate sources (manual runs only)
-        if: github.event_name == 'workflow_dispatch'
-        run: python automation/validate_sources.py
-
-      - name: Fetch new items
-        run: python automation/fetch_sources.py
-
-      - name: Classify items
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python automation/classify.py --time-budget 600
 
       - name: Update site data
         run: python automation/update_site_data.py
@@ -85,7 +69,7 @@ jobs:
         run: |
           mkdir -p public
           cp assets/latest-data.js public/
-          if [ -f automation/classify_cache.json ]; then cp automation/classify_cache.json public/; fi
+          if [ -f automation/research-data.json ]; then cp automation/research-data.json public/; fi
           python automation/build_press_room_pages.py public
           echo "United Roundup live data. The website is https://unitedroundup.com" > public/index.html
 
