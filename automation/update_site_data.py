@@ -5,8 +5,8 @@ Builds the homepage data feed from Laurie's Inoreader Pro output feeds
 
   assets/latest-data.js          LATEST_ITEMS / LATEST_UPDATED, read by index.html
                                  (wire items + the newest videos)
-  automation/research-data.json  newest 100 items from the "United Roundup"
-                                 tag (all feeds), for the research tasks
+  automation/research-data.json  rolling 8-day file (max 3,000 items) built from the
+                                 "United Roundup" tag (all feeds), for the research tasks
 
 Inoreader refreshes these feeds every 30 minutes and sends no CORS header, so
 they are fetched here (server-side, in the GitHub Action) and republished on
@@ -23,7 +23,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -34,12 +34,11 @@ RESEARCH_PATH = HERE / "research-data.json"
 BASE = "https://www.inoreader.com/stream/user/1004339620/tag/"
 WIRE_URL = BASE + "UR%20Wire/view/json?n=200"
 VIDEO_URL = BASE + "UR%20Video/view/json?n=60"
-RESEARCH_URL = BASE + "United%20Roundup/view/json?n=100"
+RESEARCH_URL = BASE + "United%20Roundup/view/json?n=100"  # merged into an 8-day rolling file each run
 
 MAX_WIRE = 100         # wire items kept in latest-data.js (n=200 fetched: Google News items are many and recent)
 MAX_VIDEOS = 9         # videos kept for "Latest video & podcast coverage"
 MAX_PER_CHANNEL = 2    # so one busy channel cannot fill the whole video row
-RESEARCH_COUNT = 100
 
 # Direct-feed hosts -> outlet names as written on the Sources page.
 # None means "drop" (RedCafe is no longer a wire source).
@@ -253,12 +252,55 @@ def build_videos(feed: dict) -> list[dict]:
     return out
 
 
+RESEARCH_DAYS = 8
+RESEARCH_CAP = 3000
+BSKY_NAMES = {  # Bluesky handle -> journalist (others fall back to the handle)
+    "david-ornstein.bsky.social": "David Ornstein",
+}
+
+
+def research_item(entry: dict) -> dict | None:
+    """One research record. Inoreader's JSON has no feed-name field, so `feed`
+    is the outlet / channel / Bluesky account name worked out from the item."""
+    url = entry.get("url") or ""
+    tags = entry.get("tags") or []
+    if "bsky.app" in url:
+        m = re.search(r"/profile/([^/]+)", url)
+        handle = m.group(1) if m else "bluesky"
+        name = BSKY_NAMES.get(handle, handle)
+        title = html.unescape((entry.get("title") or "").strip())
+        if not title or not url.startswith("https://"):
+            return None
+        source, kind = name, "bluesky"
+    else:
+        item = parse_item(entry)
+        if not item:
+            return None
+        title, source = item["title"], item["source"]
+        kind = "video" if "UR Video" in tags or "youtube.com" in url or "youtu.be" in url else "wire"
+    summary = re.sub(r"\s+", " ", strip_html(entry.get("content_html", "")))[:300].strip()
+    return {"title": title, "source": source, "published": iso(entry.get("date_published", "")),
+            "url": url, "summary": summary, "kind": kind, "feed": source}
+
+
 def build_research(feed: dict) -> list[dict]:
-    items = [parse_item(e) for e in feed.get("items", [])]
-    items = [i for i in items if i]
+    """Merge this run's items into the existing file (restored from GitHub
+    Pages by the workflow): de-duplicate by url, keep 8 days, newest first,
+    at most 3,000."""
+    merged = {}
+    try:
+        for old in json.loads(RESEARCH_PATH.read_text(encoding="utf-8")).get("items", []):
+            merged[old["url"]] = old
+    except (OSError, ValueError, KeyError):
+        pass
+    for entry in feed.get("items", []):
+        rec = research_item(entry)
+        if rec:
+            merged[rec["url"]] = rec
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=RESEARCH_DAYS)).isoformat()
+    items = [r for r in merged.values() if r["published"] >= cutoff]
     items.sort(key=lambda x: x["published"], reverse=True)
-    return [{"title": i["title"], "source": i["source"], "published": i["published"], "url": i["url"]}
-            for i in items[:RESEARCH_COUNT]]
+    return items[:RESEARCH_CAP]
 
 
 def load_previous() -> tuple[list[dict], str]:
@@ -317,7 +359,7 @@ def main():
 
     if research_feed is not None:
         research = build_research(research_feed)
-        RESEARCH_PATH.write_text(json.dumps({"generated": updated_iso, "items": research},
+        RESEARCH_PATH.write_text(json.dumps({"updated": updated_iso, "items": research},
                                             indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"Wrote {len(research)} research items -> {RESEARCH_PATH}")
     else:

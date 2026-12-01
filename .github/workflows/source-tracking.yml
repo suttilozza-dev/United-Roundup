@@ -61,6 +61,7 @@ jobs:
       - name: Restore last published feed
         run: |
           curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "$FEED_URL/latest-data.js?run=${{ github.run_id }}" -o /tmp/latest-data.js && mv /tmp/latest-data.js assets/latest-data.js || echo "::warning::Could not restore the published feed - using the copy in the repo."
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "$FEED_URL/research-data.json?run=${{ github.run_id }}" -o /tmp/research-data.json && mv /tmp/research-data.json automation/research-data.json || echo "::warning::No research file restored - starting a new one."
 
       - name: Update site data
         run: python automation/update_site_data.py
