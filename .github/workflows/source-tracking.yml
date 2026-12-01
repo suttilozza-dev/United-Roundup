@@ -12,6 +12,10 @@
 # It also runs straight away whenever Press Room Watch data is pushed to
 # `main` (e.g. after approving a new press conference). Those runs fetch the
 # news too, so a push can never republish an out-of-date feed.
+# GitHub's own scheduler is unreliable (runs can be hours apart), so each run
+# ends by waiting ~25 minutes and then starting the next run itself (job
+# "next-run", using the built-in token, no secret needed). The cron below is
+# only a backup that restarts the chain if it ever breaks.
 # One-time setup: repo Settings -> Pages -> Source: "GitHub Actions".
 name: Update Latest news feed
 
@@ -30,20 +34,20 @@ on:
       - automation/build_press_room_pages.py
       - press-room-watch.html
 
-# Never run two publishes at once (each one replaces the whole Pages site).
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write
 
 jobs:
   update-feed:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Never run two publishes at once (each one replaces the whole Pages site).
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -81,3 +85,22 @@ jobs:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  # Keeps the 30-minute cycle going. Runs even if the update failed. Only one
+  # waiting job can exist: a newer run cancels an older one, so restarts from
+  # the cron backup or a manual run never create a second chain.
+  next-run:
+    needs: update-feed
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: next-run
+      cancel-in-progress: true
+    steps:
+      - name: Wait, then start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 1500
+          gh workflow run source-tracking.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}"
