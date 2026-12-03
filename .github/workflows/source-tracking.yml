@@ -50,7 +50,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     env:
       FEED_URL: https://suttilozza-dev.github.io/United-Roundup
     steps:
@@ -78,13 +78,29 @@ jobs:
           python automation/build_press_room_pages.py public
           echo "United Roundup live data. The website is https://unitedroundup.com" > public/index.html
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: public
 
+      # GitHub can take a few seconds to list a freshly uploaded artifact, and
+      # deploy-pages then fails with "No artifacts named github-pages"
+      # (actions/deploy-pages issue 451). Wait first, and try once more.
+      - name: Wait for the artifact to be listed
+        run: sleep 15
+
       - name: Publish to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+
+      - name: Wait before retrying
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - name: Publish to GitHub Pages (retry)
+        id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
 
   # Keeps the 30-minute cycle going. Runs even if the update failed. Only one
   # waiting job can exist: a newer run cancels an older one, so restarts from
