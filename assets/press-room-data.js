@@ -1,6 +1,6 @@
 // Source of truth for Press Room Watch. Append new press-conference
 // question objects here, then run automation/rebuild_press_room.py.
-// Last rebuilt: 2026-12-02T05:37:45.065643+00:00
+// Last rebuilt: 2026-12-03T20:34:50.150981+00:00
 const PRESS_ROOM_QUESTIONS = [
   {
     "fixture": "Manchester City",
@@ -12445,5 +12445,90 @@ const PRESS_ROOM_QUESTIONS = [
     "response": "“Yes, I think all the options, always are okay, but then, all the information that we have inside that we cannot share with you, we make decisions, not because of one day I am sleeping and dream something and then I wake up and I said to Jesus, ‘We are going to do this.’ All this type of situation, I think we are very responsible about making the best decision, for the team and the individual, seeing all that happened in the past, and because I think we need to see the reality of everyone, and I think that club make an investment in a keeper that is young, but does have the quality. And I don't believe the problem is the keeper, [or the answer] is to change the keeper, because if you change the keeper and you put another keeper [in], okay, and you can say, ‘Yeah, but the other made a mistake.’ And then you put in the other, [they] made a mistake, and you go with who after? I explained it maybe being open. But the thing is, it's about it all being relative or being in a circumstance. And I think when we make some decision, and we don't win, you can say to me, ‘But the keeper, but the striker, but the full-back, but the centre-back, but the midfielder.’ Yes, we can change, we can change, moving, moving, moving. But we arrived 10 days ago and we now have all the information and under our view and our experience we made what we believe is the best for the team. But we're open to the criticism. We are open to accept that people can think in different ways. But we have the full picture, and we make the decision with that full picture.”",
     "date_disp": "30 Nov 2026",
     "context_label": "Pre-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Newcastle United",
+    "date": "2026-12-02",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "Three league defeats in a row since you came in. There is often a bounce and improvement in results but why has there not been an improvement in results, can you put a finger on why that is?",
+    "topic": "Appointment and role",
+    "framing": "critical",
+    "narrative_tag": "manager_appointment",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-accepts-the-reality-of-the-situation",
+    "response": "“That is the reality, though, what am I going to tell you? It's the reality. You're describing the situation - we lose three games in two weeks and 14 days working, four games, three defeats, that is the reality.”",
+    "date_disp": "2 Dec 2026",
+    "context_label": "Post-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Newcastle United",
+    "date": "2026-12-02",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "Can you put your finger on why, though, is it the players' lack of confidence?",
+    "topic": "Pressure and mentality",
+    "framing": "follow-up",
+    "narrative_tag": "pressure_mentality",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-accepts-the-reality-of-the-situation",
+    "response": "“I think we were talking a lot and it's only a matter of time that we can change the situation. Of course, when we arrive, the situation we know is going to be tough. We arrived with no time to work, it's different to arrive with a week, a week, a week to work but game, game, game. The future was tough and we knew the only impact was to impact the situation is the players who were not playing it can have an impact and reveal confidence as, okay, it's a new coach, maybe I play more. Like this is very important. I think your question is completely unfair but that is the reality. You said the question and I think the time is not to talk too much but to keep working, keep believing and build the principles and the standards that we can increase the level. If you dare to go to describe our situation and describe so clear, so obvious, to lose three games. You can ask me, what you see in the game, your evaluation. I think we started well, the approach of the game. No doubt in the aspect that the players want to do their best. The only problem is the opposition, in the game, raise the tempo of the game and increase in some moments, sometimes they force us to make some mistakes. This is only a matter of time. In two actions, two mistakes for us and we concede. If they make mistakes, we will score. It's things that we need to improve and I cannot tell you we're improving this and it's a lot of things I believe we are improving but, when the result is not positive, everything is wrong. Not all is wrong, we are preparing the soil to start to see the things grow and they come out, But, yes, it's tough, that is no consolation to anyone. I am talking too much. I need to explain the situation and, at the same time, keep believing and giving confidence to the players. It's the only way, there's not another way. Little by little, trying to be in the [right] place, starting to win a game and that is the opportunity in the future, for the next game.”",
+    "date_disp": "2 Dec 2026",
+    "context_label": "Post-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Newcastle United",
+    "date": "2026-12-02",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "How do you cut out the mistakes as the fans have seen them all season, even though I know you've just arrived?",
+    "topic": "Performance and standards",
+    "framing": "critical",
+    "narrative_tag": "performance_standards",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-accepts-the-reality-of-the-situation",
+    "response": "“Yes, every time we have the possibility to be on the pitch, on the training ground, we try to train on the microdoses of concepts that we need to improve. We know very well we were doing things normally that we try to implement in precision because it's like a step. You need to work on the principles, you know, and, yes, it's in the way in the fraction of the period during training and also now Saturday we play. Tomorrow, we need to rest. We arrive back late. It's a little bit difficult but we want to improve things. We don't have time to work. We are trying to help the team and they are doing their effort because also, for the players, the situation is not easy for the player because they try to do their best. But there is always time to change your habits, change your mindset and apply a brand new concept because the combination is the most difficult thing in this type of situation. Even teams that work for many years make mistakes but we know when players are low on confidence that every time, they make one mistake, we are punished for that.”",
+    "date_disp": "2 Dec 2026",
+    "context_label": "Post-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Newcastle United",
+    "date": "2026-12-02",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "You were not creating many chances today so is that one of the things you want to improve?",
+    "topic": "Tactics and selection",
+    "framing": "critical",
+    "narrative_tag": "tactics_selection",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-accepts-the-reality-of-the-situation",
+    "response": "“Yeah but listen, sometimes, the coach needs to play more defensive, to try to avoid to concede chances. Defensive and not to press too high but you need to press high, it is a balance at the moment. We are trying and working on it, trying to provide the right. Sometimes, for different reasons, we don't have a full squad to find that balance. I think all the players we have available in the situations and everyone, we try to find that balance in between, you know to create chances but not to concede chances. But we are working on it, of course.”",
+    "date_disp": "2 Dec 2026",
+    "context_label": "Post-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Newcastle United",
+    "date": "2026-12-02",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "Obviously, there have been changes since you came to the club and Jason Wilcox has left ahead of a big window. How will that affect what you do at a crucial time, where you need a director of football to get players in, will that affect things?",
+    "topic": "Ownership and hierarchy",
+    "framing": "premise-led",
+    "narrative_tag": "hierarchy_relationship",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-accepts-the-reality-of-the-situation",
+    "response": "“That was yesterday and, you know, it was a decision made from the club and I'm sad for Jason, and sad for the situation, because you always know when you start the conversation, you are right here and he was one of the persons who was important for me. It was him and he is a great person. The business is crazy, this kind of thing happens. I was really focused to prepare for the game. For sure, I will have a conversation with the club, trying to see the vision of the club and the possibility we will have in January to add and, in the same time, add or sell. I don't know, that is the business in the transfer window that happens at all the clubs. But it is obvious for us that January has to be clinical in our situation, in the the way we add players that we can that need to perform perfectly in the Premier League as that's going to be really important.”",
+    "date_disp": "2 Dec 2026",
+    "context_label": "Post-match"
   }
 ];

@@ -495,5 +495,12 @@
     "context": "pre_match",
     "result": "not_applicable",
     "manager": "Pochettino"
+  },
+  {
+    "fixture": "Newcastle United",
+    "date": "2026-12-02",
+    "context": "post_match",
+    "result": "loss",
+    "manager": "Pochettino"
   }
 ]
