@@ -89,7 +89,8 @@ def rate_per_conf(total, confs):
 
 
 def date_disp(iso):
-    return datetime.strptime(iso, "%Y-%m-%d").strftime("%-d %b %Y")
+    d = datetime.strptime(iso, "%Y-%m-%d")
+    return f"{d.day} {d.strftime('%b %Y')}"  # %-d isn't supported on Windows
 
 
 def kicker_range(date_min, date_max):
@@ -97,10 +98,10 @@ def kicker_range(date_min, date_max):
     when both ends fall in the same year, matching the page's own style."""
     start = datetime.strptime(date_min, "%Y-%m-%d")
     end = datetime.strptime(date_max, "%Y-%m-%d")
-    start_str = start.strftime("%-d %b").upper()
+    start_str = f"{start.day} {start.strftime('%b')}".upper()
     if start.year != end.year:
         start_str += f" {start.year}"
-    return f"{start_str}–{end.strftime('%-d %b %Y').upper()}"
+    return f"{start_str}–{date_disp(date_max).upper()}"
 
 
 def load_questions():
