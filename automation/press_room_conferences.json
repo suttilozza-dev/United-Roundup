@@ -509,5 +509,12 @@
     "context": "pre_match",
     "result": "not_applicable",
     "manager": "Pochettino"
+  },
+  {
+    "fixture": "Coventry City",
+    "date": "2026-12-05",
+    "context": "post_match",
+    "result": "win",
+    "manager": "Pochettino"
   }
 ]
