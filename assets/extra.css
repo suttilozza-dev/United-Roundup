@@ -1180,6 +1180,9 @@ a.cite:hover{text-decoration:underline}
 @media(width<=540px){.prw-header a.prw-brand{width:222px;height:66px}}
 .analysis-page .article-body ul.ur-list{list-style:disc;padding-left:1.4rem;margin:0 0 22px}
 .analysis-page .article-body ul.ur-list li{margin-bottom:10px;padding-left:2px}
+.analysis-page .article-body ol.ur-list{list-style:decimal;padding-left:1.6rem;margin:0 0 22px}
+.analysis-page .article-body ol.ur-list>li{margin-bottom:18px;padding-left:2px}
+.analysis-page .article-body ol.ur-list>li::marker{font-weight:800;color:#b23d25}
 .article-conclusion .ur-embed figcaption{color:#e8d8cc}
 
 /* ---- Advertising slots (.ur-ad) ----
