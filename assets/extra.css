@@ -1428,3 +1428,12 @@ nav.ur-toc a{display:inline;text-transform:none;letter-spacing:normal;font:700 .
 .article-conclusion .ur-table th,.article-conclusion .ur-table td{color:#211613}
 
 .wire-note{margin:-6px 0 14px;font-size:.8125rem;opacity:.75}
+
+/* Homepage banner, December 2026 artwork (2000x1129, used exactly as supplied:
+   no stretching, cropping or edge extension). It sits on a framed card on the
+   dark band. The frame is padding on the card, not a clip, so the picture
+   itself is never cut. The same file is the social-card image on every page. */
+.brand-banner--card{background:#0a0a0a;padding:26px 20px}
+.brand-banner--card .banner-card{box-sizing:border-box;width:min(100%,1040px);margin:0 auto;padding:10px;background:#17171a;border:1px solid rgba(226,35,26,.55);border-radius:20px;box-shadow:0 0 0 5px #0a0a0a,0 0 0 6px rgba(226,35,26,.28),0 26px 54px -22px rgba(0,0,0,.85),0 0 70px -26px rgba(226,35,26,.5)}
+.brand-banner--card .banner-card img{display:block;width:100%;height:auto;margin:0}
+@media(width<=540px){.brand-banner--card{padding:16px 12px}.brand-banner--card .banner-card{padding:6px;border-radius:14px}}
