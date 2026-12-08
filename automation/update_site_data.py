@@ -65,6 +65,10 @@ HOST_SOURCES = {
     "espn.com": "ESPN",
     "espn.co.uk": "ESPN",
     "themill.com": "The Mill",
+    "dailymail.com": "Daily Mail",
+    "therepublikofmancunia.com": "Republik of Mancunia",
+    "utdreport.co.uk": "UTD Report",
+    "roundtable.io": "Roundtable",
     "redcafe.net": None,
 }
 
@@ -85,16 +89,49 @@ GOOGLE_SUFFIXES = {
     "the mill football": "The Mill",
 }
 
-# Broad outlets cover every club, so their items must mention United.
-# Club and United-only outlets skip this check.
+# Laurie's rule (8 Dec 2026): the wire and the video row show Manchester United
+# content only. The one exception is the Manchester City charges story (the
+# Premier League case: hearing, verdict, sanctions, appeals). Nothing else about
+# City, and nothing about any other club.
+# Broad outlets and general football channels cover every club, so their items
+# are kept only when the HEADLINE is about United (or the City charges); a
+# passing mention in the summary is not enough.
+# Club and United-only outlets/channels skip this check.
 UNITED_ONLY = {
     "Manchester United", "Stretty News", "Republik of Mancunia",
     "United In Focus", "Stretford Paddock", "The Mill",
+    "UTD Report", "Roundtable",
+}
+UNITED_ONLY_CHANNELS = {  # YouTube/podcast channels that only cover United (lower case)
+    "manchester united", "talksport man utd", "reddevilslatest", "the united stand",
+    "united view", "unitedviewtv", "stephen howson", "webby & o'neill", "stretford paddock",
 }
 UNITED_KEYWORDS = re.compile(
-    r"manchester united|man utd|man united|old trafford|carrington|red devils|pochettino",
+    r"manchester united|man utd|man united|old trafford|carrington|red devils|pochettino"
+    r"|mauricio|\bpoch\b|glazers?\b|ratcliffe|ineos|berrada|cantona",
     re.IGNORECASE,
 )
+CITY = re.compile(r"\b(?:man city|manchester city)\b", re.IGNORECASE)
+CITY_CHARGES = re.compile(
+    r"charge|\b115\b|\b130\b|commission|hearing|verdict|sanction|points? deduction|appeal",
+    re.IGNORECASE,
+)
+# Not news: job adverts and match data pages.
+NOT_NEWS = re.compile(
+    r"box score|\bhead chef\b|hospitality manchester united|\bvacanc(?:y|ies)\b|\bjob vacancy\b",
+    re.IGNORECASE,
+)
+
+
+def is_city_charges(title: str) -> bool:
+    return bool(CITY.search(title) and CITY_CHARGES.search(title))
+
+
+def headline_ok(title: str) -> bool:
+    """A general outlet's or channel's item: keep only if the headline is about
+    United, or about the Manchester City charges."""
+    return bool(UNITED_KEYWORDS.search(title)) or is_city_charges(title)
+
 
 # Same keyword rules as classify.py's classify_dry_run(), in the same order.
 CATEGORY_RULES = [
@@ -189,6 +226,8 @@ def parse_item(entry: dict) -> dict | None:
 
 
 def categorise(item: dict) -> str:
+    if is_city_charges(item["title"]):
+        return "club"
     text = (item["title"] + " " + item["text"]).lower()
     for category, keywords in CATEGORY_RULES:
         if any(k in text for k in keywords):
@@ -206,7 +245,9 @@ def build_wire(feed: dict) -> list[dict]:
         item = parse_item(entry)
         if not item:
             continue
-        if item["source"] not in UNITED_ONLY and not UNITED_KEYWORDS.search(item["title"] + " " + item["text"]):
+        if NOT_NEWS.search(item["title"]):
+            continue
+        if item["source"] not in UNITED_ONLY and not headline_ok(item["title"]):
             continue
         key = (item["source"], norm_title(item["title"]))
         if key in seen_titles:
@@ -234,6 +275,10 @@ def build_videos(feed: dict) -> list[dict]:
         if channel.lower().startswith("manchester united"):
             channel = "Manchester United"
         if not vid or not title:
+            continue
+        if NOT_NEWS.search(title):
+            continue
+        if html.unescape(channel).strip().lower() not in UNITED_ONLY_CHANNELS and not headline_ok(title):
             continue
         if per_channel.get(channel, 0) >= MAX_PER_CHANNEL:
             continue
