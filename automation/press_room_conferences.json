@@ -516,5 +516,19 @@
     "context": "post_match",
     "result": "win",
     "manager": "Pochettino"
+  },
+  {
+    "fixture": "RB Leipzig",
+    "date": "2026-12-07",
+    "context": "pre_match",
+    "result": "not_applicable",
+    "manager": "Pochettino"
+  },
+  {
+    "fixture": "RB Leipzig",
+    "date": "2026-12-08",
+    "context": "post_match",
+    "result": "draw",
+    "manager": "Pochettino"
   }
 ]
