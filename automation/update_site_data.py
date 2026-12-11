@@ -160,8 +160,8 @@ def strip_html(text: str) -> str:
 
 
 def iso(raw: str) -> str:
-    """UTC ISO time, or "" if the feed gave no usable date. (It used to fall
-    back to "now", which made undated old articles look brand new.)"""
+    """UTC ISO time, or "" if the feed gave no usable date (date_for() then
+    dates the item by when we first saw it and marks it as such)."""
     try:
         return datetime.fromisoformat(raw).astimezone(timezone.utc).isoformat()
     except (ValueError, TypeError):
@@ -227,6 +227,18 @@ def true_published(item: dict) -> str:
     return min(c for c in candidates if c) if any(candidates) else ""
 
 
+def date_for(raw: str, url: str, source: str, title: str) -> tuple[str, str]:
+    """(published, date_note). An item whose feed gives no usable date is not
+    dropped: it is dated by when this script first saw it (kept between runs in
+    the research file and the published wire) and marked date_note="first_seen"
+    so the page and the research tasks know the time is ours, not the outlet's."""
+    published = iso(raw)
+    if published:
+        return published, ""
+    seen = FIRST_SEEN.get(url) or FIRST_SEEN.get((source, norm_title(title)))
+    return seen or datetime.now(timezone.utc).isoformat(), "first_seen"
+
+
 def too_old(published: str) -> bool:
     cutoff = datetime.now(timezone.utc) - timedelta(days=WIRE_MAX_AGE_DAYS)
     return not published or datetime.fromisoformat(published) < cutoff
@@ -281,13 +293,12 @@ def parse_item(entry: dict) -> dict | None:
                                          "image" in (att.get("mime_type") or "")):
             image = u
             break
-    published = iso(entry.get("date_published", ""))
-    if not published:
-        return None
+    published, date_note = date_for(entry.get("date_published", ""), url, source, title)
     return {
         "title": title,
         "source": source,
         "published": published,
+        "date_note": date_note,
         "url": url,
         "image": image,
         "text": strip_html(entry.get("content_html", ""))[:400],
@@ -322,6 +333,8 @@ def build_wire(feed: dict) -> list[dict]:
         if key in seen_titles:
             continue
         item["published"] = true_published(item)
+        if item["published"] and item["published"] == url_date(item["url"]):
+            item["date_note"] = "url_date"  # day from the link; time of day unknown
         if too_old(item["published"]):
             continue
         seen_titles.add(key)
@@ -351,8 +364,9 @@ def build_videos(feed: dict) -> list[dict]:
             continue
         if html.unescape(channel).strip().lower() not in UNITED_ONLY_CHANNELS and not headline_ok(title):
             continue
+        published, date_note = date_for(entry.get("date_published", ""), url, channel, title)
         item = {"title": title, "source": channel, "url": url,
-                "published": iso(entry.get("date_published", ""))}
+                "published": published, "date_note": date_note}
         item["published"] = true_published(item)
         if too_old(item["published"]):
             continue
@@ -401,10 +415,8 @@ def research_item(entry: dict) -> dict | None:
         title, source = item["title"], item["source"]
         kind = "video" if "UR Video" in tags or "youtube.com" in url or "youtu.be" in url else "wire"
     summary = re.sub(r"\s+", " ", strip_html(entry.get("content_html", "")))[:300].strip()
-    published = iso(entry.get("date_published", ""))
-    if not published:
-        return None
-    return {"title": title, "source": source, "published": published,
+    published, date_note = date_for(entry.get("date_published", ""), url, source, title)
+    return {"title": title, "source": source, "published": published, "date_note": date_note,
             "url": url, "summary": summary, "kind": kind, "feed": source}
 
 
@@ -470,7 +482,7 @@ def main():
     import hashlib
     for it in out_items:
         it["id"] = "item-" + hashlib.md5(it["url"].encode("utf-8")).hexdigest()[:8]
-    out_items = [{k: it.get(k, "") for k in ("id", "title", "source", "category", "published", "url", "type", "image")}
+    out_items = [{k: it.get(k, "") for k in ("id", "title", "source", "category", "published", "date_note", "url", "type", "image")}
                  for it in out_items]
     out_items.sort(key=lambda x: x["published"], reverse=True)
 
