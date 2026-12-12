@@ -67,8 +67,43 @@ jobs:
           curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "$FEED_URL/latest-data.js?run=${{ github.run_id }}" -o /tmp/latest-data.js && mv /tmp/latest-data.js assets/latest-data.js || echo "::warning::Could not restore the published feed - using the copy in the repo."
           curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "$FEED_URL/research-data.json?run=${{ github.run_id }}" -o /tmp/research-data.json && mv /tmp/research-data.json automation/research-data.json || echo "::warning::No research file restored - starting a new one."
 
+      # Publish gate, part 1: remember the feed we just restored from Pages so
+      # a bad rebuild can be rolled back to it.
+      - name: Keep a copy of the last good feed
+        run: |
+          mkdir -p /tmp/last-good
+          cp assets/latest-data.js /tmp/last-good/ || true
+          cp automation/research-data.json /tmp/last-good/ 2>/dev/null || true
+
       - name: Update site data
         run: python automation/update_site_data.py
+
+      # Publish gate, part 2: check the rebuilt feed (automation/validate_feed.py).
+      # If it fails, put the last good copy back so GitHub Pages never receives
+      # a broken feed. The run is still failed at the end so you get an email.
+      - name: Validate the new feed
+        id: gate
+        run: |
+          if python automation/validate_feed.py assets/latest-data.js \
+               --baseline /tmp/last-good/latest-data.js \
+               --research automation/research-data.json \
+               --research-baseline /tmp/last-good/research-data.json; then
+            echo "rejected=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::New feed rejected by the publish gate - keeping the last good copy."
+            echo "rejected=true" >> "$GITHUB_OUTPUT"
+            if [ -s /tmp/last-good/latest-data.js ]; then
+              cp /tmp/last-good/latest-data.js assets/latest-data.js
+            else
+              echo "::error::No last good copy to fall back to - skipping publish."
+              exit 1
+            fi
+            if [ -s /tmp/last-good/research-data.json ]; then
+              cp /tmp/last-good/research-data.json automation/research-data.json
+            else
+              rm -f automation/research-data.json
+            fi
+          fi
 
       - name: Prepare files to publish
         run: |
@@ -101,6 +136,13 @@ jobs:
         id: deployment_retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
+
+      # Turn the run red (GitHub emails you) when the gate rolled the feed back.
+      - name: Report rejected feed
+        if: steps.gate.outputs.rejected == 'true'
+        run: |
+          echo "::error::The rebuilt feed failed validation; the last good feed was published instead. See the 'Validate the new feed' step."
+          exit 1
 
   # Keeps the 30-minute cycle going. Runs even if the update failed. Only one
   # waiting job can exist: a newer run cancels an older one, so restarts from

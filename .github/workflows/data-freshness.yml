@@ -1,0 +1,66 @@
+# Watchdog for the live news feed. Runs independently of the publish chain in
+# source-tracking.yml, so it still fires if that chain dies.
+#
+# If the published latest-data.js is stale (see automation/check_freshness.py)
+# it opens ONE GitHub issue labelled "feed-stale" (GitHub emails you), adds a
+# comment on later failures only once per day, and closes the issue itself when
+# the feed recovers. The run also goes red, which GitHub emails too.
+#
+# Note: GitHub's cron can be delayed; that's fine for a 2-hour threshold.
+name: Check feed freshness
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: automation/check_freshness.py
+
+      - name: Check the live feed
+        id: check
+        continue-on-error: true
+        run: python automation/check_freshness.py | tee report.txt; exit ${PIPESTATUS[0]}
+
+      - name: Open or update the alert issue
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create feed-stale --color B60205 --description "Live feed is stale" 2>/dev/null || true
+          existing=$(gh issue list --label feed-stale --state open --json number --jq '.[0].number')
+          body="$(cat report.txt)
+
+          Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ -z "$existing" ]; then
+            gh issue create --label feed-stale --title "Live feed is stale" --body "$body"
+          else
+            # Comment at most once per day to avoid spamming.
+            last=$(gh issue view "$existing" --json comments --jq '.comments[-1].createdAt // empty')
+            if [ -z "$last" ] || [ "$(date -d "$last" +%s)" -lt "$(date -d '24 hours ago' +%s)" ]; then
+              gh issue comment "$existing" --body "Still stale. $body"
+            fi
+          fi
+
+      - name: Close the alert issue when recovered
+        if: steps.check.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --label feed-stale --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Feed is fresh again. Closing automatically."
+          done
+
+      - name: Fail the run if stale
+        if: steps.check.outcome == 'failure'
+        run: exit 1
