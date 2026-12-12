@@ -118,7 +118,7 @@ CITY_CHARGES = re.compile(
 )
 # Not news: job adverts and match data pages.
 NOT_NEWS = re.compile(
-    r"box score|\bhead chef\b|hospitality manchester united|\bvacanc(?:y|ies)\b|\bjob vacancy\b",
+    r"box score|final score|game analysis|match stats|\bhead chef\b|hospitality manchester united|\bvacanc(?:y|ies)\b|\bjob vacancy\b",
     re.IGNORECASE,
 )
 
@@ -160,10 +160,88 @@ def strip_html(text: str) -> str:
 
 
 def iso(raw: str) -> str:
+    """UTC ISO time, or "" if the feed gave no usable date (date_for() then
+    dates the item by when we first saw it and marks it as such)."""
     try:
         return datetime.fromisoformat(raw).astimezone(timezone.utc).isoformat()
     except (ValueError, TypeError):
-        return datetime.now(timezone.utc).isoformat()
+        return ""
+
+
+# --- Keeping the wire in true time order -------------------------------------
+# Inoreader's output feeds give each article the time Inoreader picked it up,
+# not the time the outlet published it. Google News in particular keeps
+# re-surfacing older articles, which then arrive stamped "now". Three guards:
+#   1. first seen: an article (same url, or same outlet + headline) keeps the
+#      earliest time we have ever recorded for it (from the 8-day research
+#      file and the last published wire), so a re-crawl can't bump it up;
+#   2. url date: where the link itself carries a date (/2026/12/08/), an older
+#      url date wins;
+#   3. maximum age: nothing older than WIRE_MAX_AGE_DAYS goes on the wire.
+WIRE_MAX_AGE_DAYS = 7
+FIRST_SEEN: dict = {}  # url or (source, norm title) -> earliest ISO time
+
+
+def remember(key, published: str) -> None:
+    if published and (key not in FIRST_SEEN or published < FIRST_SEEN[key]):
+        FIRST_SEEN[key] = published
+
+
+def load_first_seen(previous_items: list[dict]) -> None:
+    records = list(previous_items)
+    try:
+        records += json.loads(RESEARCH_PATH.read_text(encoding="utf-8")).get("items", [])
+    except (OSError, ValueError):
+        pass
+    for r in records:
+        published = r.get("published", "")
+        if r.get("url"):
+            remember(r["url"], published)
+        if r.get("title") and r.get("source"):
+            remember((r["source"], norm_title(r["title"])), published)
+
+
+URL_DATE = re.compile(r"/(20\d\d)[/-](0[1-9]|1[0-2])[/-](0[1-9]|[12]\d|3[01])(?:/|-|$)")
+
+
+def url_date(url: str) -> str:
+    m = URL_DATE.search(url)
+    if not m:
+        return ""
+    try:
+        return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), 12, tzinfo=timezone.utc).isoformat()
+    except ValueError:
+        return ""
+
+
+def true_published(item: dict) -> str:
+    """The earliest credible time for an item (see the guards above)."""
+    candidates = [item["published"],
+                  FIRST_SEEN.get(item["url"], ""),
+                  FIRST_SEEN.get((item["source"], norm_title(item["title"])), "")]
+    from_url = url_date(item["url"])
+    # A url date is a day, not a time: only use it when it is clearly older.
+    if from_url and item["published"] and \
+            datetime.fromisoformat(from_url) < datetime.fromisoformat(item["published"]) - timedelta(days=1):
+        candidates.append(from_url)
+    return min(c for c in candidates if c) if any(candidates) else ""
+
+
+def date_for(raw: str, url: str, source: str, title: str) -> tuple[str, str]:
+    """(published, date_note). An item whose feed gives no usable date is not
+    dropped: it is dated by when this script first saw it (kept between runs in
+    the research file and the published wire) and marked date_note="first_seen"
+    so the page and the research tasks know the time is ours, not the outlet's."""
+    published = iso(raw)
+    if published:
+        return published, ""
+    seen = FIRST_SEEN.get(url) or FIRST_SEEN.get((source, norm_title(title)))
+    return seen or datetime.now(timezone.utc).isoformat(), "first_seen"
+
+
+def too_old(published: str) -> bool:
+    cutoff = datetime.now(timezone.utc) - timedelta(days=WIRE_MAX_AGE_DAYS)
+    return not published or datetime.fromisoformat(published) < cutoff
 
 
 def host_of(url: str) -> str:
@@ -215,10 +293,12 @@ def parse_item(entry: dict) -> dict | None:
                                          "image" in (att.get("mime_type") or "")):
             image = u
             break
+    published, date_note = date_for(entry.get("date_published", ""), url, source, title)
     return {
         "title": title,
         "source": source,
-        "published": iso(entry.get("date_published", "")),
+        "published": published,
+        "date_note": date_note,
         "url": url,
         "image": image,
         "text": strip_html(entry.get("content_html", ""))[:400],
@@ -252,6 +332,11 @@ def build_wire(feed: dict) -> list[dict]:
         key = (item["source"], norm_title(item["title"]))
         if key in seen_titles:
             continue
+        item["published"] = true_published(item)
+        if item["published"] and item["published"] == url_date(item["url"]):
+            item["date_note"] = "url_date"  # day from the link; time of day unknown
+        if too_old(item["published"]):
+            continue
         seen_titles.add(key)
         out.append(item)
     out.sort(key=lambda x: x["published"], reverse=True)
@@ -264,9 +349,8 @@ def youtube_id(url: str) -> str:
 
 
 def build_videos(feed: dict) -> list[dict]:
-    entries = sorted(feed.get("items", []), key=lambda e: iso(e.get("date_published", "")), reverse=True)
-    out, per_channel = [], {}
-    for entry in entries:
+    candidates = []
+    for entry in feed.get("items", []):
         url = entry.get("url") or ""
         vid = youtube_id(url)
         title = html.unescape((entry.get("title") or "").strip())
@@ -280,18 +364,25 @@ def build_videos(feed: dict) -> list[dict]:
             continue
         if html.unescape(channel).strip().lower() not in UNITED_ONLY_CHANNELS and not headline_ok(title):
             continue
-        if per_channel.get(channel, 0) >= MAX_PER_CHANNEL:
+        published, date_note = date_for(entry.get("date_published", ""), url, channel, title)
+        item = {"title": title, "source": channel, "url": url,
+                "published": published, "date_note": date_note}
+        item["published"] = true_published(item)
+        if too_old(item["published"]):
             continue
-        per_channel[channel] = per_channel.get(channel, 0) + 1
-        out.append({
-            "title": title,
-            "source": channel,
-            "published": iso(entry.get("date_published", "")),
-            "url": url,
+        candidates.append({
+            **item,
             "image": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
             "type": "video",
             "category": "videos",
         })
+    candidates.sort(key=lambda x: x["published"], reverse=True)
+    out, per_channel = [], {}
+    for item in candidates:
+        if per_channel.get(item["source"], 0) >= MAX_PER_CHANNEL:
+            continue
+        per_channel[item["source"]] = per_channel.get(item["source"], 0) + 1
+        out.append(item)
         if len(out) >= MAX_VIDEOS:
             break
     return out
@@ -324,7 +415,8 @@ def research_item(entry: dict) -> dict | None:
         title, source = item["title"], item["source"]
         kind = "video" if "UR Video" in tags or "youtube.com" in url or "youtu.be" in url else "wire"
     summary = re.sub(r"\s+", " ", strip_html(entry.get("content_html", "")))[:300].strip()
-    return {"title": title, "source": source, "published": iso(entry.get("date_published", "")),
+    published, date_note = date_for(entry.get("date_published", ""), url, source, title)
+    return {"title": title, "source": source, "published": published, "date_note": date_note,
             "url": url, "summary": summary, "kind": kind, "feed": source}
 
 
@@ -341,6 +433,9 @@ def build_research(feed: dict) -> list[dict]:
     for entry in feed.get("items", []):
         rec = research_item(entry)
         if rec:
+            old = merged.get(rec["url"])
+            if old and old.get("published") and old["published"] < rec["published"]:
+                rec["published"] = old["published"]  # a re-crawl keeps the first time seen
             merged[rec["url"]] = rec
     cutoff = (datetime.now(timezone.utc) - timedelta(days=RESEARCH_DAYS)).isoformat()
     items = [r for r in merged.values() if r["published"] >= cutoff]
@@ -361,6 +456,7 @@ def load_previous() -> tuple[list[dict], str]:
 
 def main():
     previous, previous_updated = load_previous()
+    load_first_seen(previous)
     wire_feed = fetch_json(WIRE_URL)
     video_feed = fetch_json(VIDEO_URL)
     research_feed = fetch_json(RESEARCH_URL)
@@ -386,7 +482,7 @@ def main():
     import hashlib
     for it in out_items:
         it["id"] = "item-" + hashlib.md5(it["url"].encode("utf-8")).hexdigest()[:8]
-    out_items = [{k: it.get(k, "") for k in ("id", "title", "source", "category", "published", "url", "type", "image")}
+    out_items = [{k: it.get(k, "") for k in ("id", "title", "source", "category", "published", "date_note", "url", "type", "image")}
                  for it in out_items]
     out_items.sort(key=lambda x: x["published"], reverse=True)
 
