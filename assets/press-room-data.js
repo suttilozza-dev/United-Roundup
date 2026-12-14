@@ -1,6 +1,6 @@
 // Source of truth for Press Room Watch. Append new press-conference
 // question objects here, then run automation/rebuild_press_room.py.
-// Last rebuilt: 2026-12-12T04:36:42.635452+00:00
+// Last rebuilt: 2026-12-14T07:47:38.263049+00:00
 const PRESS_ROOM_QUESTIONS = [
   {
     "fixture": "Manchester City",
@@ -13499,5 +13499,90 @@ const PRESS_ROOM_QUESTIONS = [
     "response": "No, we don't have a plan of the meetings, and the meetings need to be spontaneous, and sometimes we are working and we crossing [each other] in the canteen, [and we say] ‘I want to see you, come’ and we arrive with the cappuccino or the latte or the coffee, and we share a nice conversation. Football is not only to talk about tactics, I think the last is tactics. It's everything, no? It's the communication, it's to care about your team-mates, it's been all been focused on different things, but Bruno is important, but it's important the young players that arrive for first time to train for us, and I think it's to build the strong relationship, it needs to be with all the players [including] the players that are injured, [who] are suffering because they cannot help. It was really good, because the other day, Lisandro said, ‘oh, coach, we can go [and get] all the injured players for the meeting’, and I said, ‘of course, you are welcome, come’. And today someone missed the meeting, and then we go to the gym and say ‘you missed [the meeting]’ and [they say] ‘no, but…’ No, you need to ask the coaching staff. Next time, you pay for a dinner with me, I said to him. And don’t want to say the name, but he knows for a soon. But it's important that the initial players come to the meeting. Why? Because we are talking about concepts. We don't have time too much. We are not in pre-season now, that [with] the concept, we have time, training, show, meetings, spend 12 hours together, going to I don't know where. Now it's about to us all needing to be united because the injured players, when they recover, they need to perform. They need to add the quality to the team, and they know exactly what we expect from them. That is why, yes, it's difficult because they need to come at different times. Treatment, training, but also being in a meeting. But if you are injured, sorry, the injured players need to spend 12 hours [here], 12 hours in the training ground, like us, because they need to come to the meeting, training, recovery, eat. Again, treatment and training. That is our idea, and I think they accept [it] and they have a very good attitude and will [do it]. They know that is what we expect and we want the best from them. It's not another thing that we are going to build, thinking about the best for the players, the best for the organisation, the best for the club.",
     "date_disp": "11 Dec 2026",
     "context_label": "Pre-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Crystal Palace",
+    "date": "2026-12-13",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "Hi Mauricio, can you take any positives from the performance, or is it all about the result justifying everything at this stage?",
+    "topic": "Performance and standards",
+    "framing": "premise-led",
+    "narrative_tag": "performance_standards",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-press-conference-after-crystal-palace-13-dec-2026",
+    "response": "If we are talking only about the result, we are disappointed. We created more, we had the possession and we dominated the game. But in the end, in football, you need to be effective and score when you have chances. When you make a mistake, don’t concede a goal. In terms of the result, we are disappointed, but in terms of the performance we were better.",
+    "date_disp": "13 Dec 2026",
+    "context_label": "Post-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Crystal Palace",
+    "date": "2026-12-13",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "When you first came in, we asked you about performance and results, and you understandably didn’t want to talk about what had happened before. Now you have been here for a while and the results are what they are. Do you believe the group of players are good enough to get the club close to where it needs to be?",
+    "topic": "Pressure and mentality",
+    "framing": "critical",
+    "narrative_tag": "pressure_mentality",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-press-conference-after-crystal-palace-13-dec-2026",
+    "response": "For me? Yes. The results are difficult. When a club like Manchester United, that calibre of club, becomes difficult, it becomes difficult for the players and the manager. We knew this when we arrived. We see that with the table, it is because things need to change, things need to happen. You need to rebuild. I think we have enough quality. Now it is about working hard, and to keep believing. If we don’t believe, we should give up. It is about being calm and it’s only one game. We need to be quick and to learn, and to deal with this situation. We deserved more, but in the end it is about being more competitive in certain aspects and [that is where] we need to improve and where we need to work.",
+    "date_disp": "13 Dec 2026",
+    "context_label": "Post-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Crystal Palace",
+    "date": "2026-12-13",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "Can I ask about Ayden [Heaven]. First of all, how is he, and secondly how can you avoid that type of miscommunication, the clash of heads with Harry, from a coaching point of view?",
+    "topic": "Performance and standards",
+    "framing": "critical",
+    "narrative_tag": "performance_standards",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-press-conference-after-crystal-palace-13-dec-2026",
+    "response": "Now is the time to support the players, and to trust them. Players make a mistake. In this situation, it looks bigger than you think. They can make a mistake, but I think the quality, where we need to improve, where we need to have better balance. We need to score when we have these chances. We were better than Palace, in the start we were strong, but in the end, in football, you need to have that way to compete - and maybe we had a lack of that with everything going on around us. We were missing something.",
+    "date_disp": "13 Dec 2026",
+    "context_label": "Post-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Crystal Palace",
+    "date": "2026-12-13",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "You spoke about the team not being clinical enough. Do you see anything from Joshua Zirkzee that suggests he could be an effective centre forward?",
+    "topic": "Tactics and selection",
+    "framing": "premise-led",
+    "narrative_tag": "tactics_selection",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-press-conference-after-crystal-palace-13-dec-2026",
+    "response": "It’s circumstance. We cannot just talk about him. We think he gives a lot to the team. If you ask me about the past, I think maybe now he is showing a lack of opportunity to play. But it’s not blaming the past, he is trying to find his best. You need the whole squad to be involved. He is at Manchester United and was signed because I think he has the quality, no?",
+    "date_disp": "13 Dec 2026",
+    "context_label": "Post-match"
+  },
+  {
+    "manager": "Pochettino",
+    "fixture": "Crystal Palace",
+    "date": "2026-12-13",
+    "context": "post_match",
+    "result": "loss",
+    "section": "post",
+    "question": "Next week is the first clear week you have had. How important is that going to be, and how much will it help the players and what are your plans to use that time?",
+    "topic": "Fitness and availability",
+    "framing": "neutral",
+    "narrative_tag": "fitness_availability",
+    "wording_status": "article-verbatim",
+    "source_url": "https://www.manutd.com/en/news/mauricio-pochettino-press-conference-after-crystal-palace-13-dec-2026",
+    "response": "The plan is to help them, to help them improve. At the same time when you have a clear week you need to be careful about when to push. You plan, and in there you have some relaxation. It’s the first opportunity we have, but it is all about trying to help them improve.",
+    "date_disp": "13 Dec 2026",
+    "context_label": "Post-match"
   }
 ];
