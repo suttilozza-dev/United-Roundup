@@ -679,6 +679,8 @@ footer .social-row{
 .hs-fb svg{width:40px;height:40px}
 .hs-ig{color:#fff;border-radius:12px;background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)}
 .hs-ig svg{width:22px;height:22px}
+.hs-ss{background:#ff6719;color:#fff;border-radius:12px}
+.hs-ss svg{width:18px;height:18px}
 
 /* Homepage: the UR nameplate stays hidden while the banner is on screen
    and slides in (as a "back to top" button) once the banner has scrolled
@@ -701,9 +703,12 @@ footer .social-row{
 .hs-nav.hs-fb svg{width:30px;height:30px}
 .hs-nav.hs-ig{border-radius:9px}
 .hs-nav.hs-ig svg{width:16px;height:16px}
+.hs-nav.hs-ss{border-radius:9px}
+.hs-nav.hs-ss svg{width:13px;height:13px}
 .site-header nav a.hs-x:hover{color:#fff}
 .site-header nav a.hs-fb:hover{color:#0866ff}
 .site-header nav a.hs-ig:hover{color:#fff}
+.site-header nav a.hs-ss:hover{color:#fff}
 .site-header nav a.nav-support{display:inline-flex;align-items:center;gap:8px;color:#fff;background:linear-gradient(135deg,#e2231a,#a50d0b);border-radius:99px;padding:7px 15px 7px 12px;font-size:.75rem;line-height:1.2;letter-spacing:.06em;white-space:nowrap;box-shadow:0 6px 14px -8px rgba(165,13,11,.8);transition:transform .18s ease,box-shadow .18s ease}
 .site-header nav a.nav-support svg{width:15px;height:15px;flex:none}
 .site-header nav a.nav-support:hover{color:#fff;transform:translateY(-1px);box-shadow:0 8px 18px -8px rgba(165,13,11,.9)}
