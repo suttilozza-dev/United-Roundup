@@ -44,7 +44,7 @@ Every top-level page and nested article page (`briefings/*/index.html`, `whos-sa
 
 ### Homepage-only header behavior
 
-`index.html`'s `<body>` carries a `class="home"` that nothing else has. It gates CSS in `assets/extra.css` that hides the UR nameplate while the hero banner is on screen and slides it in (as a "back to top" button) once the banner scrolls out of view, via an `IntersectionObserver` in `assets/main.js` that adds `.past-banner` to `<body>`. Don't drop that class when editing the homepage. The X/Facebook/Instagram icons and the "Support United Roundup" (Kit) button live at the end of the nav bar on every page (`.nav-extras` in `nav.html`); because of them the nav folds into the menu button below 1240px (see the "Top nav bar" block in `extra.css`), not style.css's 900px.
+`index.html`'s `<body>` carries a `class="home"` that nothing else has. It gates CSS in `assets/extra.css` that hides the UR nameplate while the hero banner is on screen and slides it in (as a "back to top" button) once the banner scrolls out of view, via an `IntersectionObserver` in `assets/main.js` that adds `.past-banner` to `<body>`. Don't drop that class when editing the homepage. The X/Facebook/Instagram/Substack icons and the "Support United Roundup" (Kit) button live at the end of the nav bar on every page (`.nav-extras` in `nav.html`); because of them the nav folds into the menu button below 1240px (see the "Top nav bar" block in `extra.css`), not style.css's 900px.
 
 ### Cookie consent and third-party scripts
 
