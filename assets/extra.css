@@ -1132,12 +1132,12 @@ a.cite:hover{text-decoration:underline}
 .ur-table td em{color:#78635c}
 .ur-embed{max-width:550px;margin:2.25rem auto;text-align:center}
 .ur-embed figcaption{font-size:.85rem;line-height:1.5;color:#78635c;margin:0 0 .75rem;text-align:center}
-.ur-embed .twitter-tweet{display:none}
+.ur-embed .twitter-tweet,.ur-embed .bluesky-embed{display:none}
 .ur-embed-placeholder{border:1px dashed #c04527;background:#fffaf5;border-radius:12px;padding:22px 18px;text-align:center}
 .ur-embed-placeholder p{margin:0 0 6px;font-weight:700;color:#211613}
 .ur-embed-placeholder a{color:#b23d25;font-size:.9rem}
 .ur-embeds-on .ur-embed-placeholder{display:none}
-.ur-embeds-on .ur-embed .twitter-tweet{display:block}
+.ur-embeds-on .ur-embed .twitter-tweet,.ur-embeds-on .ur-embed .bluesky-embed{display:block}
 @media (width<=700px){
   .ur-table--cards,.ur-table--cards tbody,.ur-table--cards tr,.ur-table--cards td{display:block;width:100%}
   .ur-table--cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}

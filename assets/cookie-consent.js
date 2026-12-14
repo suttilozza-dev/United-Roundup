@@ -4,7 +4,7 @@
   // Consent is collected by CookieYes (a Google-certified CMP). This file loads the CookieYes
   // banner, then loads each third-party tool only for the categories the visitor has accepted:
   //   analytics     -> GA4
-  //   advertisement -> Google Ads tag, AdSense (assets/ads.js), embedded X posts and YouTube videos
+  //   advertisement -> Google Ads tag, AdSense (assets/ads.js), embedded X posts, Bluesky posts and YouTube videos
   //   functional    -> Kit checkout widget behind the "Support United Roundup" button
   // Nothing from Google or X is requested before the visitor has actively made a choice.
   var COOKIEYES_SRC = "https://cdn-cookieyes.com/client_data/fa25f16a8901fe6d829a765d049bd818/script.js";
@@ -132,7 +132,7 @@
     });
   }
 
-  // Embedded X posts and YouTube videos: both are third-party and set their own cookies, so
+  // Embedded X posts, Bluesky posts and YouTube videos: all are third-party and set their own cookies, so
   // they load only after consent (advertisement). Without consent the X <blockquote> stays
   // hidden and each embed shows a "loads once you accept cookies" placeholder with a link.
   // YouTube uses the privacy-enhanced youtube-nocookie.com player, added only now.
@@ -158,13 +158,19 @@
     // Swaps the "loads once you accept cookies" placeholders for the posts and videos (see .ur-embeds-on in extra.css).
     document.documentElement.classList.add("ur-embeds-on");
     loadVideos();
-    if (window.__urEmbedsLoaded) return;
-    if (!document.querySelector(".twitter-tweet")) return;
-    window.__urEmbedsLoaded = true;
+    loadScriptOnce("__urBskyLoaded", ".bluesky-embed", "https://embed.bsky.app/static/embed.js");
+    loadScriptOnce("__urEmbedsLoaded", ".twitter-tweet", "https://platform.x.com/widgets.js");
+  }
+
+  // Adds a third-party embed script once, and only on a page that has the matching markup.
+  function loadScriptOnce(flag, selector, src) {
+    if (window[flag]) return;
+    if (!document.querySelector(selector)) return;
+    window[flag] = true;
     var s = document.createElement("script");
     s.async = true;
     s.charset = "utf-8";
-    s.src = "https://platform.x.com/widgets.js";
+    s.src = src;
     document.body.appendChild(s);
   }
 
