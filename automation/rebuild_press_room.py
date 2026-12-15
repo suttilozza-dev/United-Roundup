@@ -375,8 +375,8 @@ def build_hero(stats, frags):
         '<p>Every recovered question from Mauricio Pochettino&rsquo;s Manchester United press conferences, '
         'classified under an approved editorial framework and kept beside its original wording. '
         'His count starts with his first press conference as United head coach, on 20 November 2026.</p>'
-        '<p class="prw-thin-note"><b>Early numbers are thin.</b> With so few conferences in the record, '
-        'no pattern is established yet, and questions about his appointment are likely to dominate at first.</p>'
+        f'<p class="prw-thin-note"><b>Early numbers are thin.</b> With {n} conferences in the record, '
+        'no pattern is established yet: read the shape, not the exact figures.</p>'
         '</div>'
         '<div class="prw-scoreboard" aria-label="Evidence summary">'
         f'<article><span>CONFERENCES</span><strong>{n}</strong><small>{stats["pre_conf"]}<!-- --> pre &middot; <!-- -->{stats["post_conf"]}<!-- --> post</small></article>'
@@ -484,6 +484,14 @@ def splice_html(html, stats, frags, all_records=None, carrick=None):
         editorial = 'No questions are in the record yet. This section fills in as press conferences are added.'
     html = must(html, r'<p>[^<]*(?:<!--[^>]*-->[^<]*)*</p>(?=<a href="#narratives">)',
                 f'<p>{editorial}</p>', "editorial-paragraph")
+
+    # editorial headline: named from the same top topic as the paragraph, so the two can never disagree
+    if top_count:
+        headline = f'{esc(top_topic)} leads. The storylines underneath it are more revealing.'
+    else:
+        headline = 'No questions are in the record yet.'
+    html = must(html, r'<h3>[^<]*</h3>(?=\s*<p>(?:The most common topic|No questions are in the record))',
+                f'<h3>{headline}</h3>', "editorial-headline")
 
     # narrative leaderboard
     html = must(html, r'<span>Conferences</span></div><ol>.*?</ol></div><aside class="prw-watchlist">',
