@@ -567,8 +567,22 @@
     "manager": "Pochettino"
   },
   {
+    "fixture": "Sunderland",
+    "date": "2026-12-27",
+    "context": "pre_match",
+    "result": "not_applicable",
+    "manager": "Pochettino"
+  },
+  {
     "fixture": "Nottingham Forest",
     "date": "2026-12-27",
+    "context": "post_match",
+    "result": "win",
+    "manager": "Pochettino"
+  },
+  {
+    "fixture": "Sunderland",
+    "date": "2026-12-30",
     "context": "post_match",
     "result": "win",
     "manager": "Pochettino"
