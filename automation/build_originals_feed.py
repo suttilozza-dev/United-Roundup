@@ -9,6 +9,10 @@ Re-run it whenever an Original is added, and commit originals-feed.xml with
 that article's commit (no extra Netlify deploy).
 
 Needs beautifulsoup4 and lxml.
+
+30 Dec 2026: Substack is now the only paywall and article pages carry only
+their opening (see make_teasers.py), so originals-feed.xml was taken off the
+site. Don't re-publish a full-text feed: the full articles live on Substack.
 """
 import json
 import re
