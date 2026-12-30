@@ -1442,3 +1442,11 @@ nav.ur-toc a{display:inline;text-transform:none;letter-spacing:normal;font:700 .
 .brand-banner--card .banner-card{box-sizing:border-box;width:min(100%,1040px);margin:0 auto;padding:10px;background:#17171a;border:1px solid rgba(226,35,26,.55);border-radius:20px;box-shadow:0 0 0 5px #0a0a0a,0 0 0 6px rgba(226,35,26,.28),0 26px 54px -22px rgba(0,0,0,.85),0 0 70px -26px rgba(226,35,26,.5)}
 .brand-banner--card .banner-card img{display:block;width:100%;height:auto;margin:0}
 @media(width<=540px){.brand-banner--card{padding:16px 12px}.brand-banner--card .banner-card{padding:6px;border-radius:14px}}
+
+/* Substack paywall box at the end of each article opening (automation/make_teasers.py) */
+.ur-paywall{margin:32px 0 8px;padding:26px 24px;border-radius:14px;background:var(--cream);border:1px solid rgba(0,0,0,.08);border-top:4px solid var(--terra);text-align:center}
+.ur-paywall .eyebrow{margin:0 0 6px;font-size:.75rem;letter-spacing:.08em;font-weight:800;color:var(--terra)}
+.ur-paywall h2{margin:0 0 10px;font-size:1.45rem;line-height:1.2;color:var(--char)}
+.ur-paywall p{margin:0 auto 18px;max-width:34em}
+.ur-paywall-link{display:inline-flex;align-items:center;justify-content:center;background:var(--char);color:#fff;border-radius:99px;padding:15px 26px;font-weight:800;text-decoration:none}
+.ur-paywall-link:hover,.ur-paywall-link:focus{background:var(--terra);color:#fff}
