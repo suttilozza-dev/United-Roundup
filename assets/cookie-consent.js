@@ -22,14 +22,14 @@
   // Without it the "Support" link (a[data-commerce] in the nav) is a plain link to Kit's page.
   var KIT_COMMERCE_SRC = "https://unitedroundup.kit.com/commerce.js";
 
-  // Links to the Kit newsletter landing page.
-  var NEWSLETTER_LINK = 'a[href^="https://unitedroundup.kit.com/df3c9b9f5a"]';
+  // Links to the newsletter sign-up page (Substack since 31 Dec 2026; Kit before).
+  var NEWSLETTER_LINK = 'a[href^="https://unitedroundup.substack.com/subscribe"]';
 
   // Google Ads conversion action "Newsletter click" (a click through to the sign-up page).
   var NEWSLETTER_CONVERSION = "AW-18489674283/PsRJCMSquK0dEKuUyPBE";
 
-  // Google Ads conversion action "Sign-up": fired on the thank-you page Kit redirects to
-  // after a subscriber confirms (a confirmed sign-up, unlike the click above).
+  // Google Ads conversion action "Sign-up": fired on /subscribed.html. Kit redirected
+  // there after a subscriber confirmed; Substack does not, so it rarely fires now.
   var SIGNUP_CONVERSION = "AW-18489674283/UnN5CJ226K8dEKuUyPBE";
   var SIGNUP_PATH = /^\/subscribed(\.html)?\/?$/;
 
@@ -117,7 +117,7 @@
     }
   }
 
-  // Kit landing page links (the sign-up buttons and the footer link). Delegated, so
+  // Newsletter sign-up links (the Substack subscribe buttons). Delegated, so
   // links added later by the shared nav/footer partials are covered too. Registered
   // only after consent, so nothing is sent without it.
   function trackNewsletterClicks() {
