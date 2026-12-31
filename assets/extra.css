@@ -1466,9 +1466,7 @@ nav.ur-toc a{display:inline;text-transform:none;letter-spacing:normal;font:700 .
 .sup-btn{margin-top:auto;display:inline-flex;border-radius:99px;padding:14px 22px;font-weight:800;text-decoration:none}
 .sup-btn-main{background:var(--char);color:#fff}
 .sup-btn-main:hover,.sup-btn-main:focus{background:var(--terra);color:#fff}
-.sup-btn-coffee{background:#ffdd00;color:#000}
-.sup-btn[data-placeholder]{display:none}
-.sup-btn:not([data-placeholder])~.sup-soon{display:none}
-.sup-soon{margin-top:auto;font-weight:700}
+.sup-btn-coffee{background:#ffdd00;color:#000;gap:8px;align-items:center}
+.sup-btn-coffee:hover,.sup-btn-coffee:focus{background:#f5d000;color:#000}
 .sup-note{color:var(--muted);font-size:.85rem;margin:1.2rem 0 0}
 @media (width<=760px){.sup-card{grid-template-columns:1fr}}
