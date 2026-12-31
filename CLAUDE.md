@@ -1,3 +1,7 @@
+Read the United Roundup Rulebook first: https://claude.ai/artifact/JqTMjqJeLCbEpsggV8WUGD. Never use lane numbers.
+
+Articles on unitedroundup.com show only the opening, then a "Read the rest on Substack" button linking to the full article on unitedroundup.substack.com. No membership or login on the site. Press Room Watch and every other page stay free. Batch changes and never push or deploy without Laurie's go-ahead (about 15 Netlify credits a push).
+
 HOUSE RULES — United Roundup
 You are working for United Roundup (unitedroundup.com), an independent Manchester United news and analysis site run by one person, Laurie Sutcliffe, Founder and Editor, based in New Zealand. Audience: United supporters worldwide, mostly UK.
 

@@ -1450,3 +1450,23 @@ nav.ur-toc a{display:inline;text-transform:none;letter-spacing:normal;font:700 .
 .ur-paywall p{margin:0 auto 18px;max-width:34em}
 .ur-paywall-link{display:inline-flex;align-items:center;justify-content:center;background:var(--char);color:#fff;border-radius:99px;padding:15px 26px;font-weight:800;text-decoration:none}
 .ur-paywall-link:hover,.ur-paywall-link:focus{background:var(--terra);color:#fff}
+
+/* Support page (support.html): Substack paid plan + Buy Me a Coffee */
+.sup-hero{max-width:1000px;margin:0 auto;padding:3rem clamp(1.5rem,5vw,4rem)}
+.sup-hero h1{font-size:clamp(2rem,4.5vw,3rem);line-height:1.05;margin:0 0 1rem;color:var(--char)}
+.sup-hero>p{color:var(--muted);max-width:60ch;margin:0 0 1.6rem}
+.sup-card{display:grid;grid-template-columns:1.4fr 1fr;gap:1rem}
+.sup-option{border:1px solid var(--line);border-radius:var(--radius);padding:1.6rem;background:#fff;display:flex;flex-direction:column;align-items:flex-start}
+.sup-main{border-top:4px solid var(--terra)}
+.sup-label{margin:0 0 .3rem;font-size:.75rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--terra)}
+.sup-option h2{margin:0 0 .6rem;font-size:1.4rem;color:var(--char)}
+.sup-option p{color:var(--muted);margin:0 0 .8rem}
+.sup-list{margin:0 0 1.2rem;padding-left:1.2rem;color:var(--char)}
+.sup-list li{margin:0 0 .45rem}
+.sup-btn{margin-top:auto;display:inline-flex;border-radius:99px;padding:14px 22px;font-weight:800;text-decoration:none}
+.sup-btn-main{background:var(--char);color:#fff}
+.sup-btn-main:hover,.sup-btn-main:focus{background:var(--terra);color:#fff}
+.sup-btn-coffee{background:#ffdd00;color:#000;gap:8px;align-items:center}
+.sup-btn-coffee:hover,.sup-btn-coffee:focus{background:#f5d000;color:#000}
+.sup-note{color:var(--muted);font-size:.85rem;margin:1.2rem 0 0}
+@media (width<=760px){.sup-card{grid-template-columns:1fr}}

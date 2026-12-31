@@ -5,7 +5,6 @@
   // banner, then loads each third-party tool only for the categories the visitor has accepted:
   //   analytics     -> GA4
   //   advertisement -> Google Ads tag, AdSense (assets/ads.js), embedded X posts, Bluesky posts and YouTube videos
-  //   functional    -> Kit checkout widget behind the "Support United Roundup" button
   // Nothing from Google or X is requested before the visitor has actively made a choice.
   var COOKIEYES_SRC = "https://cdn-cookieyes.com/client_data/fa25f16a8901fe6d829a765d049bd818/script.js";
 
@@ -18,18 +17,14 @@
   // Google Ads tag. Loaded only after consent, together with GA4 (see loadGoogleTag).
   var ADS_TAG_ID = "AW-18489674283";
 
-  // Kit checkout widget. It contacts Kit, Stripe and hCaptcha, so it loads only after consent.
-  // Without it the "Support" link (a[data-commerce] in the nav) is a plain link to Kit's page.
-  var KIT_COMMERCE_SRC = "https://unitedroundup.kit.com/commerce.js";
-
-  // Links to the Kit newsletter landing page.
-  var NEWSLETTER_LINK = 'a[href^="https://unitedroundup.kit.com/df3c9b9f5a"]';
+  // Links to the newsletter sign-up page (Substack since 31 Dec 2026; Kit before).
+  var NEWSLETTER_LINK = 'a[href^="https://unitedroundup.substack.com/subscribe"]';
 
   // Google Ads conversion action "Newsletter click" (a click through to the sign-up page).
   var NEWSLETTER_CONVERSION = "AW-18489674283/PsRJCMSquK0dEKuUyPBE";
 
-  // Google Ads conversion action "Sign-up": fired on the thank-you page Kit redirects to
-  // after a subscriber confirms (a confirmed sign-up, unlike the click above).
+  // Google Ads conversion action "Sign-up": fired on /subscribed.html. Kit redirected
+  // there after a subscriber confirmed; Substack does not, so it rarely fires now.
   var SIGNUP_CONVERSION = "AW-18489674283/UnN5CJ226K8dEKuUyPBE";
   var SIGNUP_PATH = /^\/subscribed(\.html)?\/?$/;
 
@@ -117,7 +112,7 @@
     }
   }
 
-  // Kit landing page links (the sign-up buttons and the footer link). Delegated, so
+  // Newsletter sign-up links (the Substack subscribe buttons). Delegated, so
   // links added later by the shared nav/footer partials are covered too. Registered
   // only after consent, so nothing is sent without it.
   function trackNewsletterClicks() {
@@ -186,24 +181,11 @@
     document.body.appendChild(s);
   }
 
-  // The nav (with the Support link) arrives after the page loads, so wait for it.
-  function loadCommerce() {
-    if (window.__urCommerceLoaded) return;
-    if (!document.querySelector("a[data-commerce]")) return;
-    window.__urCommerceLoaded = true;
-    var s = document.createElement("script");
-    s.async = true;
-    s.defer = true;
-    s.src = KIT_COMMERCE_SRC;
-    document.head.appendChild(s);
-  }
-
   // Runs on page load and on every change of choice.
   function applyConsent() {
     var choice = getChoice();
     updateConsentSignals(choice);
     loadGoogleTag(choice);
-    if (choice.functional) loadCommerce();
     if (choice.advertisement) {
       loadEmbeds();
       loadAds();
@@ -222,9 +204,6 @@
     ensureGtag(); // queues the "denied" default before CookieYes can queue anything
     document.addEventListener("cookieyes_banner_load", applyConsent);
     document.addEventListener("cookieyes_consent_update", applyConsent);
-    document.addEventListener("partials:ready", function () {
-      if (getChoice().functional) loadCommerce();
-    });
     loadCookieYes();
     // If CookieYes was already there (e.g. loaded earlier in the page), catch up now.
     if (typeof window.getCkyConsent === "function") applyConsent();
