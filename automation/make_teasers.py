@@ -77,8 +77,11 @@ def cut(path, url):
         a = box.find("a", class_="ur-paywall-link")
         if a.get("href") == url:
             return "unchanged"
-        a["href"] = url
-        path.write_text(splice(html, body.decode_contents()), encoding="utf-8")
+        # Swap only the href text, so nothing else on the page is rewritten.
+        old = f'class="ur-paywall-link" href="{a.get("href")}"'
+        if html.count(old) != 1:
+            return "skipped (paywall link not found once)"
+        path.write_text(html.replace(old, f'class="ur-paywall-link" href="{url}"'), encoding="utf-8")
         return "link updated"
 
     kept, extra, stop = [], 0, False
